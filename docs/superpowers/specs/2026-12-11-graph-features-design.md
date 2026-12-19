@@ -1,7 +1,7 @@
-# Four graph features (Relate hackathon, last day)
+# Four graph features
 
-User asked for all four, in the order I choose: 1 → 2 → 3 → 4; 4 is cut if time runs short (video and
-Devpost need ~3 h before 05:00). Anti-goal for all: no published number changes, no paid calls.
+User asked for all four, in the order I choose: 1 → 2 → 3 → 4; 4 is cut if time runs short.
+Anti-goal for all: no published number changes, no paid calls.
 
 ## 1. Fulltext search over review explanations (`search`)
 - `graph build` adds `CREATE FULLTEXT INDEX review_explanation FOR ()-[r:REVIEWED]-() ON EACH [r.explanation]`
