@@ -1,10 +1,8 @@
 # Feedback graph: reviews and team verdicts grow the graph
 
 ## Intent
-Today the graph is read-only benchmark history. Judges (Neo4j, "use of Relate and relationships" is 30/100)
-should see the graph grow with use: every review run through the tool is written into the store, the user
+Today the graph is read-only benchmark history. The graph should grow with use: every review run through the tool is written into the store, the user
 confirms or rejects it with one command, and the next `route` / `similar_bugs` sees that evidence.
-Video story: "every review your team confirms makes the graph smarter".
 
 ## Goals
 - `route --review` and `review-diff` (not `--no-review`) record each review: a new `Sample` (the reviewed code,
@@ -32,7 +30,6 @@ Video story: "every review your team confirms makes the graph smarter".
 ## Constraints
 - Relate store opened read-write only for the write; all reads stay read-only.
 - Need to verify Relate updates the vector index on `CREATE` after the index exists (check before building).
-- Deadline tonight: if not done by 22:00, cut and go to README.
 
 ## Approaches
 1. **Store + JSONL, label by id (picked).** Simple, survives rebuild, one new command.
