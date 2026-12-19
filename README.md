@@ -9,7 +9,7 @@ fewest false alarms, and it remembers the bugs your team confirms.
 
 ![route: max_gap.py (orange) linked by vector similarity to its most similar benchmark tasks (purple); the recommended reviewer's verdicts on their samples, green when right and red when wrong](docs/img/route_graph.png)
 
-## For the Relate hackathon jury
+## Overview
 
 **Use case.** Coding agents and developers ask a second LLM to review code, but nobody knows which reviewer
 to trust for which kind of code. A cheap model raises false alarms on correct code; a strong one costs more
@@ -59,11 +59,7 @@ graph build` rebuilds it from `data/`, `results/` and `docs/`). Reviews you run 
 `data/feedback.jsonl` (gitignored); `git checkout reviewbench.rl` and deleting that file return to the
 published store.
 
-**Built during the hackathon.** The repository started on 2026-11-24, inside the hackathon period. The
-benchmark (datasets, runs, manual reviews) came first; the graph layer, `route`, the backtest, the
-graph-context prompt, `--html`, `review-diff`, the MCP server, `feedback`, `search`, `graph insights`, `graph query`,
-`SIMILAR_TO` and the Relate extension were built in December. Claude Code
-(Anthropic) was used as a coding assistant throughout; every number in this README comes from the runs in
+Claude Code (Anthropic) was used as a coding assistant throughout; every number in this README comes from the runs in
 `results/`.
 
 ---
