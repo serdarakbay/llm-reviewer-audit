@@ -64,3 +64,20 @@ def test_git_changes_reads_staged_content(tmp_path):
     assert [c.name for c in git_changes("HEAD", str(tmp_path))] == ["untouched"]
     git("add", "m.py")
     assert [c.name for c in git_changes(None, str(tmp_path))] == ["untouched"]
+
+
+def test_git_changes_sees_a_renamed_and_edited_file(tmp_path):
+    def git(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.email", "t@example.invalid")
+    git("config", "user.name", "t")
+    (tmp_path / "old.py").write_text(SRC, encoding="utf-8")
+    git("add", "old.py")
+    git("commit", "-q", "-m", "init")
+    git("mv", "old.py", "new.py")
+    (tmp_path / "new.py").write_text(SRC.replace("return 3", "return 4"), encoding="utf-8")
+    git("add", "new.py")
+    assert [(c.path, c.name) for c in git_changes(None, str(tmp_path))] == [("new.py", "untouched")]
+    assert [(c.path, c.name) for c in git_changes("HEAD", str(tmp_path))] == [("new.py", "untouched")]

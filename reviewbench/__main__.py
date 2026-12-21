@@ -601,7 +601,8 @@ def install_hook(
         raise typer.Exit(1)
     hooks.mkdir(parents=True, exist_ok=True)
     hook.write_text("#!/bin/sh\n# review-bench: review each staged Python function with the reviewer the graph picks"
-                    " for it.\n# Blocks the commit if a reviewer says BUG; skip once with `git commit --no-verify`.\n"
+                    " for it.\n# Blocks the commit if a reviewer says BUG or a function could not be"
+                    " reviewed; skip once with `git commit --no-verify`.\n"
                     f"{line}\n", encoding="utf-8", newline="\n")
     hook.chmod(0o755)
     console.print(f"installed {hook}" + ("" if no_review else " (each changed function is one paid review call)"))
@@ -619,7 +620,8 @@ def review_diff(
     store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
     no_record: bool = typer.Option(False, "--no-record", help="Do not write the reviews into the store (feedback)."),
 ) -> None:
-    """Review every function a git change touches, each with the reviewer the graph picks for it. Exit 1 on a BUG."""
+    """Review every function a git change touches, each with the reviewer the graph picks for it. Exit 1 on a BUG
+    or if any function could not be reviewed (no reviewer, an error, an unreadable answer)."""
     import subprocess
 
     import relate
@@ -660,7 +662,7 @@ def review_diff(
         table.add_column(col, overflow="fold")
     from reviewbench.feedback import new_row
 
-    bugs, cost, recorded = 0, 0.0, []
+    bugs, unreviewed, cost, recorded = 0, 0, 0.0, []
     db = relate.connect(str(store), read_only=True)
     try:
         for ch in changes:
@@ -670,6 +672,7 @@ def review_diff(
             rec = result["recommendation"]
             if not rec:
                 table.add_row(where, f"{ch.start}-{ch.end}", "-", "no reviewer", "", "")
+                unreviewed += not no_review
                 continue
             if no_review:
                 table.add_row(where, f"{ch.start}-{ch.end}", f"{rec['reviewer']} / {rec['prompt']}", "", "",
@@ -682,9 +685,11 @@ def review_diff(
             except Exception as e:  # one failing call should not hide the other functions' results
                 table.add_row(where, f"{ch.start}-{ch.end}", f"{reviewer.name} / {prompt.name}", "error", "",
                               f"{type(e).__name__}: {e}")
+                unreviewed += 1
                 continue
             cost += r.cost_usd or 0.0
             bugs += r.verdict == "BUG"
+            unreviewed += r.verdict == PARSE_ERROR
             if r.verdict != PARSE_ERROR:
                 recorded.append(new_row(ch.code, "", reviewer.name, reviewer.model, rec["prompt"], r, path=where,
                                         context=bool(note)))
@@ -699,7 +704,10 @@ def review_diff(
         console.print(f"[dim]{bugs} BUG in {len(changes)} function{'s' * (len(changes) != 1)}, ${cost:.4f}[/]")
     if recorded and not no_record:
         _record(store, recorded)
-    if bugs:
+    if unreviewed:
+        console.print(f"[red]{unreviewed} function{'s' * (unreviewed != 1)} not reviewed[/] (see the table), so this is "
+                      "not a pass. In a commit hook, `git commit --no-verify` skips the review once.")
+    if bugs or unreviewed:
         raise typer.Exit(1)
 
 
@@ -766,6 +774,10 @@ def mcp_cmd() -> None:
 def route_backtest(
     min_calls: str = typer.Option("10,20,40", help="Comma-separated min_calls values to compare."),
     prior_weights: str = typer.Option("0", help="Comma-separated shrinkage weights (pseudo calls at global rates)."),
+    baseline: str = typer.Option(None, help="Compare with this fixed reviewer/prompt, e.g. gemini-argon/neutral, "
+                                 "instead of the global pick."),
+    adjudicated: bool = typer.Option(False, "--adjudicated", help="Use the manual classes instead of the test labels: "
+                                     "reference_bug = correct code; arguable and out_of_spec left out."),
     store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
 ) -> None:
     """Leave-one-task-out: route picks vs one global best candidate, scored on each held-out task's real calls."""
@@ -776,10 +788,14 @@ def route_backtest(
     settings = [(int(m), float(w)) for m in min_calls.split(",") for w in prior_weights.split(",")]
     db = relate.connect(str(store), read_only=True)
     try:
-        res = backtest(db, settings, load_config()["review"].get("f1_tolerance", 0.0))
+        res = backtest(db, settings, load_config()["review"].get("f1_tolerance", 0.0), baseline, adjudicated)
+    except ValueError as e:
+        console.print(f"[red]{e}[/]")
+        raise typer.Exit(1)
     finally:
         db.close()
-    table = Table(title="route backtest: leave-one-task-out; route and global picks scored on the same samples")
+    table = Table(title="route backtest: leave-one-task-out; both picks scored on the same samples; global = "
+                  + (baseline or "global pick") + (", adjudicated labels" if adjudicated else ""))
     for col in ("setting", "route F1", "global F1", "route catch / FA", "global catch / FA", "buggy/correct",
                 "tasks", "picks differ", "route $/call", "global $/call", "p catch", "p FA"):
         table.add_column(col, justify="left" if col == "setting" else "right")
@@ -791,6 +807,9 @@ def route_backtest(
                       str(r["tasks"]), str(r["differs_from_global"]), f"{r['usd_per_call']:.4f}",
                       f"{g['usd_per_call']:.4f}", f"{s['p_holm']['catch']:.3f}", f"{s['p_holm']['false_alarm']:.3f}")
     console.print(table)
+    for (m, w), s in res.items():
+        picks = ", ".join(f"{name} on {n}" for name, n in s["global_picks"].items())
+        console.print(f"[dim]min_calls={m} w={w:g}: global side = {picks} tasks[/]")
     console.print("[dim]p: exact McNemar on samples with one call per pick (route only vs global only), "
                   "Holm-adjusted over all settings and both metrics.[/]")
 
