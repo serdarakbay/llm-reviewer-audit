@@ -1,6 +1,6 @@
 # CLAUDE.md — review-bench
 
-Hackathon işlerinde önce HACKATHON.md'yi oku; tarih ve kuralları ilgili Devpost sayfasından doğrula.
+For hackathon work, read HACKATHON.md first; check dates and rules on the relevant Devpost page.
 
 ## What this project is
 A benchmark that measures **how well LLMs review code written by another (or the same) LLM**.
