@@ -6,13 +6,58 @@ All numbers come from logged calls: 16,751 calls in 17 run directories (main set
 `gemini-full-v1`, `claude-full-v1`, `gemini-lite-full-v1`, `gemini-argon-full-v1`, `natural-plus-v1`,
 `natural-mbpp-v1`, `samples-v2`; repeat run `samples-v2-repeat`; writer × reviewer `natural-mbpp-gemini-v1`;
 personas `personas-v1`, `personas-v2-synth`, `personas-v2-mbpp`, `personas-v2-plus`; BigCodeBench `samples-v3`; graph-context prompt
-`graphctx-v2` and `graphctx-lite-v2`, reported in the [README](../README.md#graph-context-in-the-prompt-graphctx_v1)). 396 calls failed at the
+`graphctx-v2` and `graphctx-lite-v2`, reported in the [graph.md](graph.md#graph-context-in-the-prompt-graphctx_v1)). 396 calls failed at the
 Gemini API spending cap and are excluded from every rate; no other API errors. Brackets are Wilson 95% CIs. Significance = exact McNemar on the same samples, Holm-adjusted
 across the 40 comparisons in each report (adding reviewers adds comparisons, so the adjustment gets
 stricter). Gemini 4 Argon ran with the neutral prompt only on the `samples_v1` and natural sets, to fit
 the API credit; on `samples_v2` it ran both prompts. Every call (verdict, raw response, tokens, cost) is
 in `results/<run>/calls.jsonl` and every dataset in `data/`, so the tables can be rebuilt without new API
 calls: `python -m reviewbench report <run dirs...>`.
+
+## Key findings
+
+1. **No same-model effect detected.** Claude Sonnet 5.5 and Gemini 3.8 Flash each wrote solutions to the same 377
+   MBPP+ tasks. Claude finds 4 of its own 10 real bugs for the right reason and 5 of Gemini's; Gemini Flash
+   finds 3 of Claude's and 3 of its own. With only 10 real bugs per writer, this cannot rule an effect out.
+2. **The free local model does not replace the paid ones.** Qwen 3.5 9B catches about as many bugs, but
+   flags 12–79% of correct code depending on the set (significantly more than Claude, Gemini Flash and
+   Argon on the synthetic sets and on Claude's MBPP+ code under the neutral prompt) and names the actual
+   defect in only 3 of its 14 `BUG` verdicts on real Claude bugs and 2 of its 7 on real Gemini bugs.
+3. **Strong reviewers hit a ceiling on injected bugs** (100% on HumanEval mutants, 91–97% on subtle MBPP+
+   mutants, 99% on longer BigCodeBench code), and Claude, Gemini Flash and Gemini Argon are statistically
+   indistinguishable on catches. False alarms
+   are what separate reviewers, and many of them are real defects in the reference solutions (11 of the 12
+   most-flagged MBPP+ references).
+4. **Failing tests are a poor label for model-written code.** Of 46 failing Claude solutions and 60
+   failing Gemini solutions, only 10 each are real writer bugs on manual review; the rest are oracle bugs
+   or behaviour the one-sentence task never states. Strong reviewers flag 4–6 of each writer's 10 real bugs.
+5. **Prompt tricks do not help reliably.** An adversarial prompt, a "list edge cases first" prompt and 7
+   role prompts (personas) from popular Claude Code agent collections gave no reviewer a clear improvement.
+   The one significant gain in catches (Claude with a QA persona on Gemini's code, by test labels) also flagged
+   more code that is not buggy; on the real bugs it was 6 right reasons instead of 5 of 10. And The Agency's code reviewer makes Flash-Lite flag more correct code on all four sets
+   where it was tested (significant on two).
+6. **Two reviewers are not significantly better than the better one**, and verdicts are not fully
+   repeatable (3–10% flip between identical runs), so differences of a few samples are noise.
+7. **Cost:** Gemini Flash costs $0.0014–0.0022 per review here, Argon $0.0055 at today's price on the
+   longer BigCodeBench code, Claude $0.007–0.011 at API list price; Flash-Lite is 4–7× cheaper than Flash
+   but raises more false alarms on every set (28–55% vs Flash's 13–45% on the synthetic sets).
+
+## Results at a glance
+
+Neutral prompt. Synthetic sets: F1 and false-alarm rate. Model-written code (MBPP+ solutions that fail
+the tests): real bugs flagged **for the right reason** out of the 10 confirmed per writer (+ partial),
+and the false-alarm rate on that writer's passing code. Details, intervals and tests are below.
+
+| reviewer | HumanEval mutants (`samples_v1`) | subtle MBPP+ mutants (`samples_v2`) | BigCodeBench mutants (`samples_v3`) | Claude-written code | Gemini-written code | cost per call (`samples_v2` · `samples_v3`) |
+|---|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | F1 0.952 · FA 10% | F1 0.841 · FA 25% | F1 0.876 · FA 27% | 4 right · FA 0% | 5 right · FA 2% | $0.0072 · $0.0109 (list-price equivalent; subscription) |
+| Gemini 3.8 Flash | F1 0.939 · FA 13% | F1 0.840 · FA 30% | F1 0.812 · FA 45% | 3 (+1) · FA 4% | 3 · FA 2% | $0.0019 · $0.0022 |
+| Gemini 4 Argon | F1 0.952 · FA 10% | F1 0.887 · FA 18% | F1 0.911 · FA 19% | 4 · FA 0% | 3 (+1) · FA 2% | $0.0013 (intro price, half of today's) · $0.0055 |
+| Gemini 3.5 Flash-Lite | F1 0.857 · FA 28% | F1 0.764 · FA 45% | F1 0.776 · FA 55% | 1 (+1) · FA 15% | 1 (+1) · FA 7% | $0.0003 · $0.0005 |
+| Qwen 3.5 9B (local) | F1 0.816 · FA 35% | F1 0.744 · FA 61% | F1 0.700 · FA 79% | 2 · FA 28% | 2 (+2) · FA 13% | $0 · $0 |
+
+FA = false alarm (correct code flagged as buggy). Some "false alarms" are real defects in the reference
+solutions (11 of the 12 most-flagged on `samples_v2`, 9 of the 15 most-flagged on `samples_v3`).
 
 ## Synthetic bugs (`samples_v1`: 100 buggy + 100 correct)
 
@@ -274,7 +319,7 @@ compared verdict by verdict with `python -m reviewbench compare-runs`.
 - **Verdicts are not fully repeatable**, even for Qwen at temperature 0: 3–10% of verdicts flip between
   runs. Claude (no temperature control) flips 3–5%. No run-to-run difference is significant.
 - **Differences of a few samples are within run-to-run noise.** A single run of the same reviewer moves F1
-  by up to 0.014 here, which is why this README only calls differences significant after the paired test.
+  by up to 0.014 here, which is why this project only calls differences significant after the paired test.
 
 ## Right verdict, right reason?
 

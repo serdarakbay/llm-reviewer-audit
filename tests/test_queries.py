@@ -4,7 +4,7 @@ from reviewbench.__main__ import app
 from reviewbench.queries import QUERIES_DIR, available, resolve, run
 from tests.test_insights import _graph
 
-SHIPPED = {"schema", "false_alarms", "shared_false_alarms", "cost_per_catch", "similar_but_missed"}
+SHIPPED = {"schema", "right_reason", "false_alarms", "shared_false_alarms", "cost_per_catch", "similar_but_missed"}
 
 
 def test_available_lists_every_cypher_file_with_its_description():

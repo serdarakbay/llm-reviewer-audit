@@ -764,7 +764,7 @@ def search_cmd(
 
 @app.command("mcp")
 def mcp_cmd() -> None:
-    """MCP server on stdio: recommend_reviewer, similar_bugs, review_code for coding agents (see README)."""
+    """MCP server on stdio: recommend_reviewer, similar_bugs, review_code for coding agents (see docs/graph.md)."""
     from reviewbench.mcp_server import main
 
     main()
@@ -822,7 +822,7 @@ def route_cmd(
     do_review: bool = typer.Option(False, "--review", help="Then review the file with the recommended reviewer "
                                    "+ prompt (needs that reviewer's key or CLI; unavailable ones are skipped)."),
     context: bool = typer.Option(False, "--context", help="Show the graph note on similar code; with --review, "
-                                 "also add it to the prompt (measured effect: not significant, see README)."),
+                                 "also add it to the prompt (measured effect: not significant, see docs/graph.md)."),
     task: str = typer.Option("", help="With --review: what the code should do (default: inferred from the code)."),
     html: Path = typer.Option(None, "--html", help="Also write the decision as an interactive graph to this HTML "
                               "file (needs neo4j-viz)."),

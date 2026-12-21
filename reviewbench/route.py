@@ -13,7 +13,7 @@
 
 No measured advantage: in the leave-one-task-out backtest (`route-backtest`) route is not significantly better than
 the global pick on any setting, and it does not beat always using one good reviewer (`--baseline
-gemini-argon/neutral`) in quality or cost. Numbers and caveats: README, "Does it help?".
+gemini-argon/neutral`) in quality or cost. Numbers and caveats: docs/graph.md, "Does it help?".
 """
 
 from collections import Counter
