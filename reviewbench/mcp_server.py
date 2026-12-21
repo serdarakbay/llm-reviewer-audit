@@ -74,7 +74,8 @@ def similar_bugs(code: str) -> str:
     return _route(code, note=True)[1] or "Nothing similar in the graph."
 
 
-@server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+# Not read-only: it changes no data but spends money, and clients may run read-only tools without asking.
+@server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True))
 def review_code(code: str, task: str = "", with_graph_note: bool = False) -> dict:
     """Second-opinion review of Python code by the reviewer recommend_reviewer picks among those that can run on
     this machine (API key, CLI or local server present). Makes one paid LLM call (usually under $0.01).

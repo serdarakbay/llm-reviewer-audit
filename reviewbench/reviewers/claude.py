@@ -2,7 +2,8 @@
 
 The CLI is isolated so the reviewer sees only our prompt: no user/project
 settings (hooks, plugins), no CLAUDE.md (runs in an empty temp dir), no tools,
-no MCP servers, no saved session, a minimal system prompt, thinking off.
+no MCP servers, no saved session, a minimal system prompt, lowest effort.
+Sonnet still thinks briefly on some calls; that is logged per call as `thinking`.
 """
 
 import json

@@ -30,3 +30,12 @@ def test_search_reviews_returns_top_hits_and_reviewer_stats_from_the_committed_s
     assert search_reviews('"off by one"')["total_hits"] == out["total_hits"]
     with pytest.raises(ToolError, match="wildcards"):
         search_reviews("off*")
+
+
+def test_only_the_paid_tool_is_not_marked_read_only():
+    import asyncio
+
+    from reviewbench.mcp_server import server
+
+    hints = {t.name: t.annotations.read_only_hint for t in asyncio.run(server.list_tools())}
+    assert hints == {"recommend_reviewer": True, "similar_bugs": True, "search_reviews": True, "review_code": False}
