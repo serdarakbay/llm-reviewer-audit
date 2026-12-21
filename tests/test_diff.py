@@ -81,3 +81,14 @@ def test_git_changes_sees_a_renamed_and_edited_file(tmp_path):
     git("add", "new.py")
     assert [(c.path, c.name) for c in git_changes(None, str(tmp_path))] == [("new.py", "untouched")]
     assert [(c.path, c.name) for c in git_changes("HEAD", str(tmp_path))] == [("new.py", "untouched")]
+
+
+def test_git_changes_sees_non_ascii_names_and_names_with_spaces(tmp_path):
+    def git(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    for name in ("ölçüm.py", "a b.py"):
+        (tmp_path / name).write_text("def f(x):\n    return x\n", encoding="utf-8")
+    git("add", ".")
+    assert sorted(c.path for c in git_changes(None, str(tmp_path))) == ["a b.py", "ölçüm.py"]

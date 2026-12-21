@@ -30,7 +30,7 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
     path = None
     for line in diff.splitlines():
         if line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else None  # "+++ /dev/null": file deleted
+            path = line[6:].rstrip("\t") if line.startswith("+++ b/") else None  # "+++ /dev/null": file deleted
             if path:
                 out.setdefault(path, set())
         elif path and (m := HUNK.match(line)):
@@ -70,7 +70,7 @@ def git_changes(base: str | None, repo: str = ".") -> list[Changed]:
                               check=True).stdout
 
     top = Path(git("rev-parse", "--show-toplevel").strip())
-    cmd = ["diff", "-U0", "--no-color", "--diff-filter=ACMR"] + (["--cached"] if base is None else [base]) + \
+    cmd = ["-c", "core.quotepath=false", "diff", "-U0", "--no-color", "--diff-filter=ACMR"] + (["--cached"] if base is None else [base]) + \
           ["--", "*.py"]
     out = []
     for path, lines in changed_lines(git(*cmd)).items():  # diff paths are relative to the repository root
