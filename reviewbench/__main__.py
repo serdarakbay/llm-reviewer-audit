@@ -70,14 +70,17 @@ def build_natural(
     force: bool = typer.Option(False, "--force", help="Overwrite an existing natural dataset file."),
     limit: int = typer.Option(0, help="Only the first N tasks (0 = all)."),
     source: str = typer.Option("humaneval", help="humaneval (config 'natural'), mbpp ('natural_mbpp') "
-                                                  "or mbpp-gemini ('natural_mbpp_gemini': Gemini as writer)."),
+                                                  "mbpp-gemini or mbpp-lite (Gemini Flash / Flash-Lite as writer)."),
+    write_only: bool = typer.Option(False, "--write-only", help="Only ask the writer (cached in the raw file); do not "
+                                    "run the generated code or build the dataset."),
 ) -> None:
     """A writer model solves tasks; failing solutions become natural-bug samples (output path from config)."""
     from reviewbench.dataset import load_humaneval, load_mbppplus, write_jsonl
     from reviewbench.dataset import with_tests_from
     from reviewbench.writer import ClaudeWriter, balance, build_natural_samples, build_writer, generate_solutions
 
-    sections = {"humaneval": "natural", "mbpp": "natural_mbpp", "mbpp-gemini": "natural_mbpp_gemini"}
+    sections = {"humaneval": "natural", "mbpp": "natural_mbpp", "mbpp-gemini": "natural_mbpp_gemini",
+                "mbpp-lite": "natural_mbpp_lite"}
     if source not in sections:
         console.print(f"[red]unknown source {source!r}[/] ({', '.join(sections)})")
         raise typer.Exit(1)
@@ -107,6 +110,10 @@ def build_natural(
 
     console.print(f"writer {writer.model}: {len(tasks)} tasks (cached ones are skipped)")
     cached = generate_solutions(tasks, writer, raw_path, on_done=show)
+    if write_only:
+        console.print(f"{len(cached)} solutions cached in {raw_path}, "
+                      f"${sum(r.get('cost_usd') or 0.0 for r in cached.values()):.4f}; nothing was run")
+        return
 
     # The writer always sees the original HumanEval prompt; only the tests may come from
     # a stricter suite (HumanEval+), which exposes bugs the original tests miss.

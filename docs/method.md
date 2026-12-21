@@ -82,6 +82,7 @@ python -m reviewbench build-dataset --version v3         # -> data/samples_v3.js
 python -m reviewbench build-natural                      # -> data/natural_plus_v1.jsonl (Claude as writer, HumanEval+ tests)
 python -m reviewbench build-natural --source mbpp        # -> data/natural_mbpp_v1.jsonl (MBPP+ tasks and tests, balanced)
 python -m reviewbench build-natural --source mbpp-gemini # -> data/natural_mbpp_gemini_v1.jsonl (Gemini Flash as writer)
+python -m reviewbench build-natural --source mbpp-lite   # Gemini Flash-Lite as writer (--write-only: do not run its code yet)
 python -m reviewbench run --reviewers ollama --limit 5   # smoke run
 python -m reviewbench run --reviewers ollama,gemini,claude --run-id my-run
 python -m reviewbench run --reviewers claude --dataset data/natural_plus_v1.jsonl --run-id natural

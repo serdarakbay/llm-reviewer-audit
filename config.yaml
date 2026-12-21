@@ -130,6 +130,23 @@ natural_mbpp_gemini:     # python -m reviewbench build-natural --source mbpp-gem
     max_cost_usd: 1.0         # writer budget across resumes (sum of cached cost_usd)
     prompt: writer_mbpp_v1    # same writer prompt as Claude got
 
+natural_mbpp_lite:       # python -m reviewbench build-natural --source mbpp-lite (a weaker writer: more real bugs)
+  hf_name: evalplus/mbppplus
+  output: data/natural_mbpp_lite_v1.jsonl
+  raw: data/natural_mbpp_lite_v1_raw.jsonl
+  test_timeout_s: 60
+  exclude: [Mbpp/590]
+  balance: true
+  writer:
+    adapter: gemini
+    model: gemini-3.5-flash-lite  # same model as the gemini-lite reviewer
+    thinking_level: minimal
+    usd_per_mtok_input: 0.30
+    usd_per_mtok_output: 2.50
+    concurrency: 6
+    max_cost_usd: 0.15        # writer budget across resumes (sum of cached cost_usd)
+    prompt: writer_mbpp_v1    # same writer prompt as the other two writers
+
 route:                   # python -m reviewbench route <file> (graph layer, see reviewbench/route.py)
   min_calls: 10          # a candidate needs this many buggy and correct calls on its most similar tasks
   prior_weight: 50       # shrinkage: pseudo calls at the candidate's global rates (route-backtest)

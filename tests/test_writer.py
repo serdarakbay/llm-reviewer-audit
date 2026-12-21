@@ -127,3 +127,30 @@ def test_build_writer_picks_adapter_and_counts_cached_spend(tmp_path):
     with pytest.raises(BudgetExceeded):
         g.write("task")  # over budget: refuses before any API call
     assert isinstance(build_writer({"model": "c"}, raw), ClaudeWriter)
+
+
+def test_build_natural_write_only_stops_before_running_any_generated_code(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from reviewbench.__main__ import app
+    from reviewbench.dataset import Task
+
+    class Stub:
+        name, model, concurrency = "gemini", "stub", 1
+
+        def write(self, prompt):
+            return {"raw": "def f():\n    return 1\n", "latency_s": 0.1, "cost_usd": 0.0}
+
+    def never(*a, **k):
+        raise AssertionError("--write-only must not run generated code")
+
+    cfg = {"natural_mbpp_lite": {"hf_name": "x", "output": str(tmp_path / "out.jsonl"),
+                                 "raw": str(tmp_path / "raw.jsonl"), "writer": {}}}
+    monkeypatch.setattr("reviewbench.__main__.load_config", lambda: cfg)
+    monkeypatch.setattr("reviewbench.writer.build_writer", lambda *a: Stub())
+    monkeypatch.setattr("reviewbench.writer.run_tests", never)
+    monkeypatch.setattr("reviewbench.dataset.load_mbppplus",
+                        lambda *a: [Task(task_id="Mbpp/1", prompt="p", canonical_solution="", test="", entry_point="f")])
+    result = CliRunner().invoke(app, ["build-natural", "--source", "mbpp-lite", "--write-only"])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "raw.jsonl").exists() and not (tmp_path / "out.jsonl").exists()
