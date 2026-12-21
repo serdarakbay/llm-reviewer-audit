@@ -2,10 +2,11 @@
 
 Back to the [README](../README.md).
 
-All numbers come from logged calls: 16,215 calls in 15 run directories (main sets: `ollama-full-v1`,
+All numbers come from logged calls: 16,751 calls in 17 run directories (main sets: `ollama-full-v1`,
 `gemini-full-v1`, `claude-full-v1`, `gemini-lite-full-v1`, `gemini-argon-full-v1`, `natural-plus-v1`,
 `natural-mbpp-v1`, `samples-v2`; repeat run `samples-v2-repeat`; writer × reviewer `natural-mbpp-gemini-v1`;
-personas `personas-v1`, `personas-v2-synth`, `personas-v2-mbpp`, `personas-v2-plus`; BigCodeBench `samples-v3`). 396 calls failed at the
+personas `personas-v1`, `personas-v2-synth`, `personas-v2-mbpp`, `personas-v2-plus`; BigCodeBench `samples-v3`; graph-context prompt
+`graphctx-v2` and `graphctx-lite-v2`, reported in the [README](../README.md#graph-context-in-the-prompt-graphctx_v1)). 396 calls failed at the
 Gemini API spending cap and are excluded from every rate; no other API errors. Brackets are Wilson 95% CIs. Significance = exact McNemar on the same samples, Holm-adjusted
 across the 40 comparisons in each report (adding reviewers adds comparisons, so the adjustment gets
 stricter). Gemini 4 Argon ran with the neutral prompt only on the `samples_v1` and natural sets, to fit
@@ -108,7 +109,7 @@ failures, Flash-Lite 2–3%, the others none.
 
 ![catch and false-alarm rates, natural MBPP+](img/natural_mbpp_rates.png)
 
-- **Same-model review did about as well as different-model review.** Claude flagged 4–5 of its own 10 real
+- **No difference detected between same-model and different-model review.** Claude flagged 4–5 of its own 10 real
   bugs, Gemini Flash 4, Gemini Argon 4. No Claude–Gemini difference is significant (catch or false alarm,
   either prompt). A larger different-family model did not beat the same-model reviewer.
 - **Low test-label catch rates mostly reflect the test oracle, not the reviewers.** Claude and Gemini
@@ -151,9 +152,9 @@ The 2×2 table, neutral prompt, real bugs flagged **for the right reason** (grad
 
 ![writer x reviewer: real bugs flagged and right reasons](img/writer_reviewer_matrix.png)
 
-- **No same-model effect in either direction.** Claude reviewing its own code finds 4, Gemini Flash 3;
-  on Gemini's code Gemini finds 3 of its own bugs and Claude 5. The reviewer that wins is Claude both
-  times, whether or not it wrote the code: what matters is which model reviews, not who wrote the code.
+- **No same-model effect detected in either direction.** Claude reviewing its own code finds 4, Gemini Flash 3;
+  on Gemini's code Gemini finds 3 of its own bugs and Claude 5. Claude is ahead both times, whether or not it
+  wrote the code. With only 10 real bugs per writer, this cannot rule an effect out.
 - The gaps are 1–2 bugs on 10 (paired test on test labels, Gemini's code: Claude 6 only, Flash 2 only,
   p = 0.29): a direction, not a significant result.
 - **Gemini's writer mistakes are more visible**: 4 of its 10 bugs break the task's own example, and every

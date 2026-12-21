@@ -3,9 +3,10 @@
 **[Demo video (2 min)](https://youtu.be/s-okHGpPD0M) · [Devpost](https://devpost.com/software/review-bench)**
 
 **Which LLM should review this code?** review-bench graded 15,283 reviews by 5 LLMs (Claude, three Gemini
-models, a local Qwen) on 1,009 code samples (buggy and correct, the bug known), and stores every review in a Relate graph.
-For new code, the graph finds similar past code and recommends the reviewer that caught bugs there with the
-fewest false alarms, and it remembers the bugs your team confirms.
+models, a local Qwen) on 1,009 code samples (injected bugs, model-written code and correct code), and stores every
+review in a Relate graph. For new code, the graph finds similar past code and recommends a reviewer from what happened
+there, and it remembers the bugs your team confirms. In the backtest this routing did **not** beat always using one
+good reviewer ([details](#route-which-reviewer-for-this-code)).
 
 ![route: max_gap.py (orange) linked by vector similarity to its most similar benchmark tasks (purple); the recommended reviewer's verdicts on their samples, green when right and red when wrong](docs/img/route_graph.png)
 
@@ -66,9 +67,10 @@ Claude Code (Anthropic) was used as a coding assistant throughout; every number 
 
 A benchmark that measures **how well LLMs review code written by another (or the same) LLM**.
 
-Many "second opinion" tools ask a second model to review the first model's code. None of them measures
-whether that second opinion is any good. review-bench does: it feeds reviewers code with known bugs and
-known-correct code, and scores what they say.
+Many "second opinion" tools ask a second model to review the first model's code. This project measures how good
+that second opinion is: it gives reviewers code with injected bugs, model-written code that fails its tests, and
+code that passes them, and scores what they say. For model-written code a failing test is not proof of a bug, so
+those samples were also checked by hand.
 
 **Research question:** is a different-model reviewer better than a same-model reviewer, and can a free
 local model replace a paid one?
@@ -77,10 +79,9 @@ local model replace a paid one?
 
 ## Key findings
 
-1. **No same-model effect.** Claude Sonnet 5.5 and Gemini 3.8 Flash each wrote solutions to the same 377
-   MBPP+ tasks. Neither model is a better reviewer of its own code: Claude finds 4 of its own 10 real bugs
-   for the right reason and 5 of Gemini's, Gemini Flash 3 of Claude's and 3 of its own. Which model
-   reviews matters more than who wrote the code (counts on 10 bugs each, not significant).
+1. **No same-model effect detected.** Claude Sonnet 5.5 and Gemini 3.8 Flash each wrote solutions to the same 377
+   MBPP+ tasks. Claude finds 4 of its own 10 real bugs for the right reason and 5 of Gemini's; Gemini Flash
+   finds 3 of Claude's and 3 of its own. With only 10 real bugs per writer, this cannot rule an effect out.
 2. **The free local model does not replace the paid ones.** Qwen 3.5 9B catches about as many bugs, but
    flags 12–79% of correct code depending on the set (significantly more than Claude, Gemini Flash and
    Argon on the synthetic sets and on Claude's MBPP+ code under the neutral prompt) and names the actual
@@ -94,9 +95,9 @@ local model replace a paid one?
    failing Gemini solutions, only 10 each are real writer bugs on manual review; the rest are oracle bugs
    or behaviour the one-sentence task never states. Strong reviewers flag 4–6 of each writer's 10 real bugs.
 5. **Prompt tricks do not help reliably.** An adversarial prompt, a "list edge cases first" prompt and 7
-   role prompts (personas) from popular Claude Code agent collections never improved a reviewer
-   significantly overall; personas make Claude more suspicious on real code (+1–2 real bugs, more false
-   alarms), and The Agency's code reviewer makes Flash-Lite flag more correct code on all four sets
+   role prompts (personas) from popular Claude Code agent collections gave no reviewer a clear improvement.
+   The one significant gain in catches (Claude with a QA persona on Gemini's code, by test labels) also flagged
+   more code that is not buggy; on the real bugs it was 6 right reasons instead of 5 of 10. And The Agency's code reviewer makes Flash-Lite flag more correct code on all four sets
    where it was tested (significant on two).
 6. **Two reviewers are not significantly better than the better one**, and verdicts are not fully
    repeatable (3–10% flip between identical runs), so differences of a few samples are noise.
@@ -124,7 +125,8 @@ solutions (11 of the 12 most-flagged on `samples_v2`, 9 of the 15 most-flagged o
 
 ## Results in detail
 
-All numbers come from 16,215 logged reviewer calls in 15 run directories; every call is in
+All numbers come from 16,751 logged reviewer calls in 17 run directories (396 of them failed at the Gemini API
+spending cap and count in no rate); every call is in
 `results/<run>/calls.jsonl` and every dataset in `data/`, so the tables can be rebuilt without new API
 calls (`python -m reviewbench report <run dirs...>`). Rates carry Wilson 95% intervals; differences are
 tested with exact McNemar on the same samples, Holm-adjusted. The full tables, per-set findings and
@@ -297,7 +299,8 @@ What the graph models:
   excluded), so similarity can be walked in Cypher paths; feedback samples get outgoing edges when they are
   written, benchmark samples keep theirs (they are not relinked to later feedback); `explanation` has the fulltext index
   `review_explanation`.
-- Smoke runs, the repeatability run and calls that ended in an error are left out.
+- 15,283 of the 16,751 logged calls are in the graph: the repeatability run (536), the two graph-context runs (536)
+  and calls that ended in an error (396) are left out.
 
 ### Setup and run
 
@@ -391,22 +394,34 @@ the graph without that task and is compared with the global pick (the best neutr
 another reviewer × prompt only if that one is more than 0.02 better on the samples both reviewed). Both picks
 are scored on the held-out task's samples that both reviewed.
 
-| picker | F1 | catch | false alarm | $/call |
-|---|---|---|---|---|
-| route, no shrinkage | 0.789 | 79.3% | 14.9% | 0.0036 |
-| global pick (same samples) | 0.799 | 77.4% | 11.1% | 0.0064 |
-| route, shrinkage w=50 (default) | 0.838 | 83.1% | 9.2% | 0.0032 |
-| global pick (same samples) | 0.825 | 82.8% | 10.7% | 0.0064 |
+**No: there is no measured advantage over always using one good reviewer.** Default settings (`min_calls` 10,
+`prior_weight` 50):
 
-With shrinkage, route matches the global pick at half the cost per call. The quality difference is not
-significant: exact McNemar on the same samples, catch 9 vs 8 discordant pairs, false alarm 5 vs 12
-(p = 0.14 before, 1.0 after Holm adjustment over the 9 settings tried). The defaults (`min_calls` 10,
-`prior_weight` 50, in `config.yaml`) were chosen on this backtest; every setting with shrinkage gave the
-same picture. Cost per call is the logged API list-price equivalent.
+| compared with | labels | route F1 | other F1 | route $/call | other $/call |
+|---|---|---|---|---|---|
+| global pick | tests | 0.838 | 0.825 | 0.0032 | 0.0064 |
+| always `gemini-argon/neutral` | tests | 0.864 | 0.868 | 0.0028 | 0.0028 |
+| global pick | adjudicated | 0.902 | 0.908 | 0.0029 | 0.0028 |
 
-An earlier version of this backtest compared the two picks on different samples of the same task and
-concluded that route was worse; scoring both on the same samples (as every comparison in this project does)
-reversed that.
+An earlier version of this README claimed, from the first row alone, that route gives the same quality at half the
+cost. **That claim is withdrawn**, because the other two rows do not support it:
+
+- In the first row the global pick is Claude with a persona prompt on 334 of 488 tasks, logged at API list price.
+  The saving comes mostly from not using Claude, and always using Gemini Argon gives the same saving without a graph.
+- The test labels are wrong for part of the model-written code. In the adjudicated row, samples whose *test* is wrong
+  (`reference_bug`) count as correct code, and `arguable` and `out_of_spec` samples are left out. The global pick is
+  then Argon on every task, and route is no better and no cheaper.
+
+No F1 gap here is backed by a significant difference in catches or false alarms (exact McNemar on the same samples,
+Holm-adjusted). Two limits of these checks: Argon as the fixed reviewer was chosen after seeing the results, and
+part of its calls were logged at its introductory price, half of today's, which lowers the cost on both sides. The
+defaults were also chosen on this backtest; without shrinkage (`prior_weight` 0) route scores 0.789 against 0.799.
+
+```powershell
+python -m reviewbench route-backtest --min-calls 10 --prior-weights 0,50
+python -m reviewbench route-backtest --min-calls 10 --prior-weights 50 --baseline gemini-argon/neutral
+python -m reviewbench route-backtest --min-calls 10 --prior-weights 50 --adjudicated
+```
 
 ### Graph context in the prompt (`graphctx_v1`)
 
@@ -462,13 +477,14 @@ python -m reviewbench review-diff --no-review         # only the routed reviewer
 
 It reviews the repository of the current folder, so run it in this checkout (the package is not pip-installed);
 for another repository use `install-hook` below. It prints one row per function (reviewer / prompt, verdict, line in the file, explanation) and exits 1 if any
-function got `BUG`, so it can block a commit. `--max-functions` (default 20) refuses larger changes, since each
+function got `BUG` or could not be reviewed (no reviewer available, an error, an unreadable answer), so it can block
+a commit and never passes silently. `--max-functions` (default 20) refuses larger changes, since each
 function is one paid call; `--context` adds the graph note to each prompt.
 
 To run it on every commit of any repository on this machine:
 
 ```powershell
-python -m reviewbench install-hook C:\path\to\your\repo               # reviews staged functions, blocks on BUG
+python -m reviewbench install-hook C:\path\to\your\repo               # reviews staged functions, blocks on BUG or a failed review
 python -m reviewbench install-hook C:\path\to\your\repo --no-review   # free: only the routed reviewer per function
 ```
 
@@ -536,7 +552,7 @@ page (no script, light and dark mode; download and open it, GitHub shows HTML as
 - **Real bugs no reviewer names.** Of the 22 real writer bugs (manual adjudication), 8 were named for the right
   reason by none of the 5 reviewers, and 5 by exactly one; the local Qwen is the only one for 3 of those 5,
   although it raises the most false alarms of all five.
-- **Writer × reviewer** on the same MBPP+ tasks, reproducing the same-model finding above from the graph.
+- **Writer × reviewer** on the same MBPP+ tasks, reproducing the same-model counts above from the graph.
 - **Catch per injected bug type** and reviewer (`comparison_flip` and `remove_branch` have the most misses).
 
 A path query over `SIMILAR_TO` (Relate CLI): Gemini's real bugs, the most similar injected bugs, and who

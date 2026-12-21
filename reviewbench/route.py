@@ -8,11 +8,12 @@
 4. Rank by F1 shrunk toward each candidate's global rates (prior_weight pseudo calls); among candidates within
    `f1_tolerance` of the best the cheapest per call wins (as `review`). Without shrinkage a few lucky local calls
    win too often. If no candidate has enough calls, fall back to the global pick (paired_pick).
-   Backtest (`route-backtest`, leave-one-task-out, both picks scored on the same samples): with min_calls=10 and
-   prior_weight=50, F1 0.838 vs 0.825 for the global pick, difference not significant (exact McNemar), at half the
-   cost per call. Those defaults were chosen on that backtest; every setting with shrinkage gave the same result. The leave-one-task-out backtest (`route-backtest`) showed that picking by
-   the similar tasks of step 3, with or without shrinkage to global rates, did not beat it; so the local table and
-   the nearby bug types are shown as evidence and as what to watch for, not used to pick.
+   So the pick does use local evidence (step 3), but with prior_weight=50 against about 10 buggy and 10 correct
+   local calls the global rates dominate it. The nearby bug types are shown as what to watch for, not used to pick.
+
+No measured advantage: in the leave-one-task-out backtest (`route-backtest`) route is not significantly better than
+the global pick on any setting, and it does not beat always using one good reviewer (`--baseline
+gemini-argon/neutral`) in quality or cost. Numbers and caveats: README, "Does it help?".
 """
 
 from collections import Counter
@@ -156,15 +157,22 @@ def _summary(t: dict, picks: int, differ: int) -> dict:
             "tasks": picks, "differs_from_global": differ}
 
 
-def _benchmark_only(query: str) -> str:
-    """The query without feedback tasks (feedback.py), so the backtest reproduces the published numbers."""
-    return query.replace("RETURN ", "WHERE t.benchmark <> 'local' RETURN ", 1)
+def _benchmark_only(query: str, adjudicated: bool = False) -> str:
+    """The query without feedback tasks (feedback.py), so the backtest reproduces the published numbers.
+
+    `adjudicated`: use the manual classes instead of the test label where there is one: a `reference_bug` sample is
+    correct code (the test is wrong), `arguable` and `out_of_spec` samples are left out."""
+    where = "t.benchmark <> 'local'"
+    if adjudicated:
+        query = query.replace("s.is_buggy", "(s.is_buggy AND coalesce(s.adjudication, '') <> 'reference_bug')")
+        where += " AND NOT coalesce(s.adjudication, '') IN ['arguable', 'out_of_spec']"
+    return query.replace("RETURN ", f"WHERE {where} RETURN ", 1)
 
 
-def _totals(db, benchmark_only: bool = False) -> dict[str, dict]:
+def _totals(db, benchmark_only: bool = False, adjudicated: bool = False) -> dict[str, dict]:
     """Counts per candidate over every task."""
     totals: dict[str, dict] = {}
-    for r in db.execute(_benchmark_only(TASK_COUNTS) if benchmark_only else TASK_COUNTS):
+    for r in db.execute(_benchmark_only(TASK_COUNTS, adjudicated) if benchmark_only else TASK_COUNTS):
         tot = totals.setdefault(f"{r['reviewer']}/{r['prompt']}", dict.fromkeys(COUNT_KEYS, 0))
         for k in COUNT_KEYS:
             tot[k] += r[k]
@@ -197,10 +205,11 @@ RETURN t.task_id AS task, s.key AS sample, v.name AS reviewer, r.prompt AS promp
 BASE_PROMPT = "neutral"  # every reviewer ran it on every dataset
 
 
-def _paired(db, benchmark_only: bool = False) -> dict[tuple[str, str], dict[str, tuple[dict, dict]]]:
+def _paired(db, benchmark_only: bool = False,
+            adjudicated: bool = False) -> dict[tuple[str, str], dict[str, tuple[dict, dict]]]:
     """(neutral candidate a, other candidate b) -> task -> (counts of a, counts of b) on the samples both reviewed."""
     per_sample: dict[str, dict[str, tuple[str, dict]]] = {}
-    for r in db.execute(_benchmark_only(SAMPLE_COUNTS) if benchmark_only else SAMPLE_COUNTS):
+    for r in db.execute(_benchmark_only(SAMPLE_COUNTS, adjudicated) if benchmark_only else SAMPLE_COUNTS):
         per_sample.setdefault(f"{r['reviewer']}/{r['prompt']}", {})[r["sample"]] = (r["task"], r)
     paired = {}
     for a, sa in per_sample.items():
@@ -247,32 +256,41 @@ def paired_pick(totals: dict[str, dict], paired: dict, f1_tolerance: float,
     return best, reason
 
 
-def backtest(db, settings: list[tuple[int, float]], f1_tolerance: float = 0.02) -> dict:
+def backtest(db, settings: list[tuple[int, float]], f1_tolerance: float = 0.02, baseline: str | None = None,
+             adjudicated: bool = False) -> dict:
     """For every task T: route on the graph without T (query = T's first correct sample), and the global pick
     (paired_pick) on all tasks but T; both choose only among candidates that have calls on T. If route has no
     candidate with enough calls it falls back to the global pick. Both picks are scored on the samples of T that
     both reviewed (as paired_pick: candidates ran on different datasets). `settings`: (min_calls, prior_weight)
     pairs. Returns, per setting, pooled counts of the route picks and of the global picks on the same samples, and
-    exact McNemar p-values (catch on buggy, false alarm on correct samples), Holm-adjusted over all settings."""
+    exact McNemar p-values (catch on buggy, false alarm on correct samples), Holm-adjusted over all settings.
+
+    `baseline`: compare with this fixed candidate ("reviewer/prompt") instead of the global pick. `adjudicated`:
+    score and pick on the manual classes instead of the test labels (see _benchmark_only)."""
     by_task: dict[str, dict[str, dict]] = {}
-    for r in db.execute(_benchmark_only(TASK_COUNTS)):
+    for r in db.execute(_benchmark_only(TASK_COUNTS, adjudicated)):
         by_task.setdefault(r["task"], {})[f"{r['reviewer']}/{r['prompt']}"] = r
     on_sample: dict[str, dict[str, dict[str, dict]]] = {}  # task -> candidate -> sample -> counts
-    for r in db.execute(_benchmark_only(SAMPLE_COUNTS)):
+    for r in db.execute(_benchmark_only(SAMPLE_COUNTS, adjudicated)):
         on_sample.setdefault(r["task"], {}).setdefault(f"{r['reviewer']}/{r['prompt']}", {})[r["sample"]] = r
-    totals, paired = _totals(db, benchmark_only=True), _paired(db, benchmark_only=True)
+    totals, paired = _totals(db, True, adjudicated), _paired(db, True, adjudicated)
+    if baseline and baseline not in totals:
+        raise ValueError(f"unknown baseline {baseline!r}; choose from: {', '.join(sorted(totals))}")
     n_samples = db.execute("MATCH (s:Sample) RETURN count(s) AS n").single()["n"]
 
     zero = lambda: dict.fromkeys(COUNT_KEYS, 0)  # noqa: E731
-    pooled = {st: {"route": zero(), "global": zero(), "tasks": 0, "differ": 0, "skipped": 0,
+    pooled = {st: {"route": zero(), "global": zero(), "tasks": 0, "differ": 0, "skipped": 0, "global_picks": Counter(),
                    "disc": {"catch": [0, 0], "false_alarm": [0, 0]}} for st in settings}
     for q in db.execute(QUERY_CODE):
         task, on_task = q["task"], by_task.get(q["task"], {})
         held_out = {name: {k: totals[name][k] - on_task[name][k] for k in COUNT_KEYS} for name in on_task}
-        picked = paired_pick(held_out, paired, f1_tolerance, exclude_task=task)
-        if picked is None:
+        if baseline:
+            g = baseline if baseline in on_task else None
+        else:
+            picked = paired_pick(held_out, paired, f1_tolerance, exclude_task=task)
+            g = picked and picked[0]
+        if g is None:
             continue
-        g = picked[0]
 
         sims = sorted((r for r in db.execute(_benchmark_only(TASK_SIMS), {"n": n_samples, "vector": embed(q["code"])})
                        if r["task"] != task), key=lambda r: (-r["sim"], r["task"]))
@@ -300,9 +318,11 @@ def backtest(db, settings: list[tuple[int, float]], f1_tolerance: float = 0.02) 
                     acc["disc"]["catch" if a["tp"] + a["fn"] else "false_alarm"][0 if route_flag else 1] += 1
             acc["tasks"] += 1
             acc["differ"] += p != g
+            acc["global_picks"][g] += 1
     tests = [(st, metric) for st in settings for metric in ("catch", "false_alarm")]
     p_adj = dict(zip(tests, holm([mcnemar_exact(*pooled[st]["disc"][m]) for st, m in tests])))
     return {st: {"route": _summary(a["route"], a["tasks"], a["differ"]), "global": _summary(a["global"], a["tasks"], 0),
                  "discordant": a["disc"], "skipped_samples": a["skipped"],
+                 "global_picks": dict(a["global_picks"].most_common()),
                  "p_holm": {m: p_adj[(st, m)] for m in ("catch", "false_alarm")}}
             for st, a in pooled.items()}

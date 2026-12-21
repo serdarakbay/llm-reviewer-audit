@@ -76,3 +76,59 @@ def test_route_picks_only_among_available_reviewers(tmp_path):
     assert route(db, code, **kw)["recommendation"]["reviewer"] == "ollama"
     assert route(db, code, available=["gemini"], **kw)["recommendation"]["reviewer"] == "gemini"
     assert route(db, code, available=[], **kw)["recommendation"] is None
+
+
+def _backtest_db(tmp_path):
+    """Three tasks reviewed by gemini (always right by test label) and ollama (misses the bug of task 1).
+    Task 1's failing solution is adjudicated `reference_bug`: the test is wrong, the code is correct.
+    Task 3's is `arguable`."""
+    import json
+
+    import relate
+
+    from reviewbench.graph import build
+    from tests.test_graph import _call, _sample, _write_jsonl
+
+    code = "def f(xs):\n    return sum(xs)\n"
+    samples, calls = [], []
+    for i in (1, 2, 3):
+        good, bad = f"Mbpp/{i}#correct", f"Mbpp/{i}#natural"
+        samples += [{**_sample(good, False), "code": code}, {**_sample(bad, True, "natural"), "code": code}]
+        calls += [_call(good, False, "OK"), _call(bad, True, "OK" if i == 1 else "BUG"),
+                  dict(_call(good, False, "OK"), reviewer="gemini", model="flash"),
+                  dict(_call(bad, True, "BUG"), reviewer="gemini", model="flash")]
+    _write_jsonl(tmp_path / "data/natural_mbpp_v1.jsonl", samples)
+    _write_jsonl(tmp_path / "results/natural-mbpp-v1/calls.jsonl", calls)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/natural_mbpp_v1_adjudication.json").write_text(json.dumps(
+        {"Mbpp/1#natural": "reference_bug", "Mbpp/2#natural": "claude_bug", "Mbpp/3#natural": "arguable"}))
+    db = relate.connect(":memory:")
+    build(db, tmp_path)
+    return db
+
+
+def test_backtest_against_a_fixed_baseline(tmp_path):
+    from reviewbench.route import backtest
+
+    db = _backtest_db(tmp_path)
+    fixed = backtest(db, [(1, 0.0)], baseline="ollama/neutral")[(1, 0.0)]["global"]
+    assert fixed["catch_rate"] == pytest.approx(2 / 3)  # ollama's own score, although gemini is the better pick
+    with pytest.raises(ValueError, match="unknown baseline"):
+        backtest(db, [(1, 0.0)], baseline="nope/x")
+
+
+def test_backtest_on_adjudicated_labels(tmp_path):
+    from reviewbench.route import backtest
+
+    db = _backtest_db(tmp_path)
+    res = backtest(db, [(1, 0.0)], baseline="gemini/neutral", adjudicated=True)[(1, 0.0)]["global"]
+    # reference_bug counts as correct code (gemini's BUG there is a false alarm), arguable is left out
+    assert (res["n_buggy"], res["n_correct"]) == (1, 4)
+    assert res["false_alarm_rate"] == pytest.approx(1 / 4)
+
+
+def test_backtest_reports_which_candidates_the_global_side_used(tmp_path):
+    from reviewbench.route import backtest
+
+    res = backtest(_backtest_db(tmp_path), [(1, 0.0)], baseline="ollama/neutral")[(1, 0.0)]
+    assert res["global_picks"] == {"ollama/neutral": 3}
