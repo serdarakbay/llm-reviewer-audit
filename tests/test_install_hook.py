@@ -8,7 +8,13 @@ from reviewbench.config import ROOT
 
 
 def _git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+
+
+def _text(result):
+    """Output as one line: rich wraps at the terminal width, and temp paths are long on some systems."""
+    return " ".join(result.output.split())
 
 
 def _repo(tmp_path):
@@ -35,13 +41,13 @@ def test_install_hook_refuses_to_overwrite_an_existing_hook(tmp_path):
     repo = _repo(tmp_path)
     (repo / ".git/hooks/pre-commit").write_text("#!/bin/sh\necho mine\n", encoding="utf-8")
     result = CliRunner().invoke(app, ["install-hook", str(repo)])
-    assert result.exit_code == 1 and "already has a pre-commit hook" in result.output
+    assert result.exit_code == 1 and "already has a pre-commit hook" in _text(result)
     assert "echo mine" in (repo / ".git/hooks/pre-commit").read_text(encoding="utf-8")
 
 
 def test_install_hook_refuses_a_folder_that_is_not_a_git_repository(tmp_path):
     result = CliRunner().invoke(app, ["install-hook", str(tmp_path)])
-    assert result.exit_code == 1 and "not a git repository" in result.output
+    assert result.exit_code == 1 and "not a git repository" in _text(result)
 
 
 def test_the_installed_hook_routes_a_staged_function_on_commit(tmp_path):
