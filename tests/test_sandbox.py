@@ -1,3 +1,5 @@
+import pytest
+
 from reviewbench.sandbox import run_program, run_tests
 
 TEST = """
@@ -65,3 +67,50 @@ def test_timeout_kills_child_processes_too():
     result = run_program(source, timeout_s=2)
     assert result.timed_out and not result.passed
     assert time.monotonic() - start < 15
+
+
+def _image_ready():
+    import shutil
+    import subprocess
+
+    from reviewbench.sandbox import CONTAINER_IMAGE
+
+    return bool(shutil.which("docker")) and subprocess.run(
+        ["docker", "image", "inspect", CONTAINER_IMAGE], capture_output=True).returncode == 0
+
+
+needs_container = pytest.mark.skipif(not _image_ready(), reason="Docker or the sandbox image is not available")
+
+
+@needs_container
+def test_container_gives_the_same_verdicts_as_the_subprocess():
+    for code in ("def add(a, b):\n    return a + b\n", "def add(a, b):\n    return a - b\n", "def add(a, b)\n"):
+        here, there = run_tests(code, TEST, "add"), run_tests(code, TEST, "add", container=True)
+        assert (here.passed, here.timed_out) == (there.passed, there.timed_out)
+    assert "SyntaxError" in there.stderr
+
+
+@needs_container
+def test_container_times_out():
+    r = run_tests("while True:\n    pass\n", "", "f", timeout_s=1, container=True)
+    assert r.timed_out and not r.passed and r.returncode is None
+
+
+@needs_container
+def test_container_has_no_network_and_cannot_write_outside_tmp():
+    net = "import socket\nsocket.create_connection(('1.1.1.1', 53), timeout=3)\n"
+    assert "unreachable" in run_tests(net, "", "f", container=True).stderr
+    assert not run_tests("open('/home/x', 'w')\n", "", "f", container=True).passed
+    assert run_tests("open('/tmp/x', 'w').write('ok')\n", "", "f", container=True).passed
+
+
+def test_container_failure_is_an_error_not_a_failing_test(monkeypatch):
+    # Docker not running must stop the build: counted as a failed test it would turn correct code into "bugs".
+    import subprocess
+
+    from reviewbench import sandbox
+
+    monkeypatch.setattr(sandbox.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess(a, 125, "", "Cannot connect to the Docker daemon"))
+    with pytest.raises(RuntimeError, match="Docker"):
+        run_tests("x = 1\n", "", "f", container=True)

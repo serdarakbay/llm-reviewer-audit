@@ -154,3 +154,27 @@ def test_build_natural_write_only_stops_before_running_any_generated_code(tmp_pa
     result = CliRunner().invoke(app, ["build-natural", "--source", "mbpp-lite", "--write-only"])
     assert result.exit_code == 0, result.output
     assert (tmp_path / "raw.jsonl").exists() and not (tmp_path / "out.jsonl").exists()
+
+
+def test_build_natural_samples_passes_the_container_choice_to_the_tests(monkeypatch):
+    from reviewbench.dataset import Task
+    from reviewbench.sandbox import RunResult
+    from reviewbench.writer import build_natural_samples
+
+    seen = []
+
+    def fake(code, test, entry_point, timeout_s, container):
+        seen.append(container)
+        return RunResult(True, False, 0, "")
+
+    monkeypatch.setattr("reviewbench.writer.run_tests", fake)
+    tasks = [Task(f"Mbpp/{i}", "p", "", "", "f", code_has_prompt=False) for i in range(3)]
+    cached = {t.task_id: {"raw": "def f():\n    return 1\n", "model": "m"} for t in tasks}
+    samples, stats = build_natural_samples(tasks, cached, 10, container=True)
+    assert seen == [True] * 3 and stats["passed"] == 3
+    assert [s["task_id"] for s in samples] == ["Mbpp/0", "Mbpp/1", "Mbpp/2"]  # task order kept
+
+
+def test_extract_code_drops_a_repeated_language_tag():
+    # Flash-Lite wrote "```python\npython\ndef ..." twice (Mbpp/77, Mbpp/435): a markup slip, not a code bug.
+    assert extract_code("```python\npython\ndef f():\n    return 1\n```") == "def f():\n    return 1\n"

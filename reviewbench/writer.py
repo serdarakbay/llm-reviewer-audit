@@ -30,7 +30,7 @@ def extract_code(raw: str) -> str | None:
     """First fenced code block (```python preferred), else the raw text if it looks like code."""
     blocks = _FENCE_RE.findall(raw or "")
     if blocks:
-        return blocks[0].strip("\n") + "\n"
+        return re.sub(r"\A\s*python[ \t]*\n", "", blocks[0]).strip("\n") + "\n"  # a repeated language tag
     if re.search(r"^\s*def \w+\s*\(", raw or "", re.MULTILINE):
         return raw.strip("\n") + "\n"
     return None
@@ -200,20 +200,27 @@ def generate_solutions(
     return done
 
 
-def build_natural_samples(tasks: list[Task], cached: dict[str, dict], timeout_s: float) -> tuple[list[dict], dict]:
-    """Test each cached solution. Failing -> buggy (bug_type 'natural', bug_line None); passing -> correct."""
+def build_natural_samples(tasks: list[Task], cached: dict[str, dict], timeout_s: float,
+                          container: bool = False) -> tuple[list[dict], dict]:
+    """Test each cached solution (`container`: in Docker without network). Failing -> buggy (bug_type 'natural', bug_line None); passing -> correct."""
+    def test(task: Task):
+        row = cached.get(task.task_id)
+        extracted = extract_code(row["raw"]) if row else None
+        code = assemble_code(task, extracted) if extracted else None
+        return code, code and run_tests(code, task.test, task.entry_point, timeout_s, container)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(test, tasks))
     samples, stats = [], {"passed": 0, "failed": 0, "unusable": 0, "missing": 0}
-    for task in tasks:
+    for task, (code, result) in zip(tasks, results):
         row = cached.get(task.task_id)
         if row is None:
             stats["missing"] += 1
             continue
-        extracted = extract_code(row["raw"])
-        code = assemble_code(task, extracted) if extracted else None
         if code is None:
             stats["unusable"] += 1  # no code / wrong function name: a writer format failure, not a bug
             continue
-        passed = run_tests(code, task.test, task.entry_point, timeout_s).passed
+        passed = result.passed
         stats["passed" if passed else "failed"] += 1
         samples.append({
             "sample_id": f"{task.task_id}#{'writer_ok' if passed else 'natural'}",

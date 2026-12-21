@@ -73,6 +73,8 @@ def build_natural(
                                                   "mbpp-gemini or mbpp-lite (Gemini Flash / Flash-Lite as writer)."),
     write_only: bool = typer.Option(False, "--write-only", help="Only ask the writer (cached in the raw file); do not "
                                     "run the generated code or build the dataset."),
+    container: bool = typer.Option(False, "--container", help="Test the generated code in Docker without network "
+                                   "(image: docker/sandbox.Dockerfile)."),
 ) -> None:
     """A writer model solves tasks; failing solutions become natural-bug samples (output path from config)."""
     from reviewbench.dataset import load_humaneval, load_mbppplus, write_jsonl
@@ -121,7 +123,7 @@ def build_natural(
     if ncfg.get("tests_hf_name"):
         test_tasks = with_tests_from(tasks, ncfg["tests_hf_name"], ncfg.get("exclude", []))
     timeout_s = ncfg.get("test_timeout_s", cfg["sandbox"]["timeout_s"])
-    samples, stats = build_natural_samples(test_tasks, cached, timeout_s)
+    samples, stats = build_natural_samples(test_tasks, cached, timeout_s, container)
     if ncfg.get("balance"):
         samples = balance(samples, cfg["seed"])  # all bugs + as many correct samples, seeded
     write_jsonl(samples, out, force=force)
