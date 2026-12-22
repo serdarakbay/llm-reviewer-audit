@@ -606,6 +606,37 @@ def grade_agreement(
         console.print(f"  {d['key']} {d['reviewer']}: first {d['grade']}, second {d['second']}", highlight=False)
 
 
+@graph_app.command("grade-ai")
+def grade_ai(
+    reviewer: str = typer.Option("gemini-argon", help="Configured model that grades."),
+    out: Path = typer.Option(ROOT / "results" / "second-grading-v1" / "grades.jsonl", help="Graded answers (JSONL, resumed)."),
+    limit: int = typer.Option(0, help="Only the first N answers (0 = all)."),
+    max_cost_usd: float = typer.Option(0.8, help="Start no call once this much is logged."),
+    store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
+) -> None:
+    """Paid: another model grades the BUG answers blind (docs/second_grading.md); prints how far it agrees."""
+    import json
+
+    from reviewbench.reviewers import build_reviewer
+    from reviewbench.reviewers.base import Prompt
+    from reviewbench.second_grader import agreement, grade_all, headline
+
+    rows = _grading_items(store)
+    grade_all(rows[:limit or None], build_reviewer(reviewer, load_config(), Prompt.load("grader_v1")), out, max_cost_usd)
+    logged = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    second = {g["id"]: g["grade"] for g in logged if g["grade"]}
+    console.print(f"{len(second)} of {len(rows)} graded, ${sum(g['cost_usd'] for g in logged):.3f}")
+    if len(second) < len(rows):
+        return
+    a, h = agreement(rows, second), headline(rows, second)
+    console.print(f"same grade: {a['same']} of {a['n']}, kappa {a['kappa']:.2f}; right / not right: kappa "
+                  f"{h['kappa_right']:.2f} [{h['kappa_right_ci'][0]:.2f}, {h['kappa_right_ci'][1]:.2f}]")
+    console.print(f"right reasons: strong {h['strong']}, weak {h['weak']}, gap {h['gap']:.0%} "
+                  f"[{h['gap_ci'][0]:.0%}, {h['gap_ci'][1]:.0%}]; changes {h['flips']}", markup=False)
+    for d in a["different"]:
+        console.print(f"  {d['key']} {d['reviewer']}: first {d['grade']}, second {d['second']}", highlight=False)
+
+
 @graph_app.command("query")
 def graph_query(
     query: str | None = typer.Argument(None, help="A name from queries/ (run without it to list them) or raw Cypher."),

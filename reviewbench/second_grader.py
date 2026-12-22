@@ -1,16 +1,23 @@
 """A second, blind grading of the `BUG` answers on the real bugs, and how far it agrees with the first one.
 
+`graph grade-ai` asks a model of another family (plan and result: docs/second_grading.md). It sees the task, the code, an
+input that fails with the actual and the expected output (docs/failing_inputs.json), the defect note and the answer.
 `graph grade-sheet` writes one offline HTML form: task, code, known defect and one answer at a time, in a fixed random
 order, without the reviewer's name or the first grade. `graph grade-agreement` compares the downloaded grades.
 """
 
 import hashlib
 import json
+import random
 from collections import Counter
+from pathlib import Path
 
+from reviewbench.config import ROOT
+from reviewbench.runner import review_with_retries
 from reviewbench.site import bug_rows, defects
 
 GRADES = ("right", "partial", "wrong")
+STRONG = ("claude", "gemini", "gemini-argon")  # as in the README finding; the others are the weak ones
 
 
 def items(db, right_reason_text: str) -> list[dict]:
@@ -38,6 +45,89 @@ def agreement(rows: list[dict], second: dict[str, str]) -> dict:
     expected = sum(first[g] * other[g] for g in GRADES) / n**2
     return {"n": n, "same": n - len(different), "different": different,
             "kappa": (observed - expected) / (1 - expected) if expected < 1 else None}
+
+
+def evidence() -> dict[str, dict]:
+    """Sample key -> a call that fails, its actual output (or exception name) and the expected one."""
+    return json.loads((ROOT / "docs" / "failing_inputs.json").read_text(encoding="utf-8"))
+
+
+def parse_grade(raw: str) -> dict | None:
+    """The first JSON object with a valid grade, or None."""
+    decoder = json.JSONDecoder()
+    for start in (i for i, ch in enumerate(raw or "") if ch == "{"):
+        try:
+            obj, _ = decoder.raw_decode(raw, start)
+        except json.JSONDecodeError:
+            continue
+        grade = str(obj.get("grade", "")).strip().lower()
+        if grade in GRADES:
+            return {**obj, "grade": grade}
+    return None
+
+
+def grade_all(rows: list[dict], grader, out: Path, max_cost_usd: float) -> None:
+    """Grade every row not yet in `out` (JSONL); no call starts once the logged cost has reached the cap."""
+    done = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()] if out.exists() else []
+    seen, cost, facts = {d["id"] for d in done if d["grade"]}, sum(d["cost_usd"] for d in done), evidence()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for r in rows:
+        if r["id"] in seen or cost >= max_cost_usd:
+            continue
+        e = facts[r["key"]]
+        context = (f"Execution result: {e['call']} gives {e['actual']}, expected {e['expected']}\n\n"
+                   f"Defect note: {r['defect']}\n\nAnswer to grade:\n"
+                   + (f"Line {r['line']}: " if r["line"] else "") + r["answer"])
+        res = review_with_retries(grader, r["task"], r["code"], context=context)
+        cost += res.cost_usd
+        g = parse_grade(res.raw_response) or {}
+        with out.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"id": r["id"], "grade": g.get("grade"), "note_ok": g.get("note_ok"),
+                                "reasoning": g.get("reasoning"), "raw_response": res.raw_response,
+                                "input_tokens": res.input_tokens, "output_tokens": res.output_tokens,
+                                "cost_usd": res.cost_usd}, ensure_ascii=False) + "\n")
+
+
+def _kappa(pairs: list[tuple]) -> float | None:
+    n, a, b = len(pairs), Counter(x for x, _ in pairs), Counter(y for _, y in pairs)
+    expected = sum(a[k] * b[k] for k in a) / n**2
+    return (sum(x == y for x, y in pairs) / n - expected) / (1 - expected) if expected < 1 else None
+
+
+def _gap(rows: list[dict], second: dict[str, str]) -> float | None:
+    s, w = ([second[r["id"]] == "right" for r in rows if (r["reviewer"] in STRONG) == strong] for strong in (True, False))
+    return sum(s) / len(s) - sum(w) / len(w) if s and w else None
+
+
+def headline(rows: list[dict], second: dict[str, str], n_boot: int = 10_000) -> dict:
+    """The README finding under the second grades: share of right reasons, strong minus weak reviewers, with a 95%
+    interval that resamples tasks (the same task can appear under two writers); right / not-right kappa with its
+    interval; right / not-right changes that favour Gemini's or Claude's answers."""
+    def is_right(r):
+        return r["grade"] == "right", second[r["id"]] == "right"
+
+    tasks: dict[str, list[dict]] = {}
+    for r in rows:
+        tasks.setdefault(r["key"].split(":", 1)[1], []).append(r)
+    rng, names, gaps, kappas = random.Random(42), sorted(tasks), [], []
+    for _ in range(n_boot):
+        sample = [r for t in rng.choices(names, k=len(names)) for r in tasks[t]]
+        gaps.append(_gap(sample, second))
+        kappas.append(_kappa([is_right(r) for r in sample]))
+
+    def ci(values):
+        v = sorted(x for x in values if x is not None)
+        return v[int(0.025 * len(v))], v[int(0.975 * len(v)) - 1]
+
+    flips = Counter()
+    for r in rows:
+        before, after = is_right(r)
+        if before != after and r["reviewer"] != "ollama":
+            flips["pro_claude" if (r["reviewer"] == "claude") == after else "pro_gemini"] += 1
+    count = {s: (sum(second[r["id"]] == "right" for r in g), len(g)) for s, g in
+             (("strong", [r for r in rows if r["reviewer"] in STRONG]), ("weak", [r for r in rows if r["reviewer"] not in STRONG]))}
+    return {**count, "gap": _gap(rows, second), "gap_ci": ci(gaps), "kappa_right": _kappa([is_right(r) for r in rows]),
+            "kappa_right_ci": ci(kappas), "flips": {k: flips[k] for k in ("pro_gemini", "pro_claude")}}
 
 
 def sheet(rows: list[dict]) -> str:

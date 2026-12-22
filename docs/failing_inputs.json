@@ -1,0 +1,102 @@
+{
+ "natural_plus_v1:HumanEval/76#natural": {
+  "call": "is_simple_power(0, 0)",
+  "actual": "False",
+  "expected": "True"
+ },
+ "natural_plus_v1:HumanEval/132#natural": {
+  "call": "is_nested('[][][]')",
+  "actual": "True",
+  "expected": "False"
+ },
+ "natural_mbpp_v1:Mbpp/16#natural": {
+  "call": "text_lowercase_underscore('a_b_c_d')",
+  "actual": "False",
+  "expected": "True"
+ },
+ "natural_mbpp_v1:Mbpp/109#natural": {
+  "call": "odd_Equivalent('10000100110011', 3)",
+  "actual": "0",
+  "expected": "1"
+ },
+ "natural_mbpp_v1:Mbpp/138#natural": {
+  "call": "is_Sum_Of_Powers_Of_Two(-14)",
+  "actual": "True",
+  "expected": "False"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/138#natural": {
+  "call": "is_Sum_Of_Powers_Of_Two(-14)",
+  "actual": "True",
+  "expected": "False"
+ },
+ "natural_mbpp_v1:Mbpp/244#natural": {
+  "call": "next_Perfect_Square(3.14)",
+  "actual": "TypeError",
+  "expected": "4"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/244#natural": {
+  "call": "next_Perfect_Square(3.14)",
+  "actual": "TypeError",
+  "expected": "4"
+ },
+ "natural_mbpp_v1:Mbpp/261#natural": {
+  "call": "division_elements((5, 2, 3, 3), (5, 2, 3, 4))",
+  "actual": "(1, 1, 1, 0)",
+  "expected": "(1.0, 1.0, 1.0, 0.75)"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/261#natural": {
+  "call": "division_elements((5, 2, 3, 3), (5, 2, 3, 4))",
+  "actual": "(1, 1, 1, 0)",
+  "expected": "(1.0, 1.0, 1.0, 0.75)"
+ },
+ "natural_mbpp_v1:Mbpp/409#natural": {
+  "call": "min_product_tuple([(7, 2), (12, 9), (-5, 6), (8, -3), (0, 0)])",
+  "actual": "0",
+  "expected": "-30"
+ },
+ "natural_mbpp_v1:Mbpp/589#natural": {
+  "call": "perfect_squares(-10, -1)",
+  "actual": "ValueError",
+  "expected": "[]"
+ },
+ "natural_mbpp_v1:Mbpp/757#natural": {
+  "call": "count_reverse_pairs(['defed', 'defed'])",
+  "actual": "0",
+  "expected": "1"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/780#natural": {
+  "call": "find_combinations([(1, 2, 3), (3, 4, 5)])",
+  "actual": "[(4, 6)]",
+  "expected": "[(4, 6, 8)]"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/99#natural": {
+  "call": "decimal_to_binary(-5)",
+  "actual": "'b101'",
+  "expected": "'-101'"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/124#natural": {
+  "call": "angle_complex(0, 1j)",
+  "actual": "3.141592653589793",
+  "expected": "1.5707963267948966"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/239#natural": {
+  "call": "get_total_number_of_sequences(10, 4)",
+  "actual": "ValueError",
+  "expected": "4"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/260#natural": {
+  "call": "newman_prime(3)",
+  "actual": "17",
+  "expected": "7"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/765#natural": {
+  "call": "is_polite(1)",
+  "actual": "2",
+  "expected": "3"
+ },
+ "natural_mbpp_gemini_v1:Mbpp/769#natural": {
+  "call": "Diff([10, 15, 20, 25, 30, 35, 40], [25, 40, 35])",
+  "actual": "None",
+  "expected": "[10, 20, 30, 15]"
+ }
+}
