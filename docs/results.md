@@ -285,6 +285,16 @@ $0.07 (all billed); Claude $1.96 API list-price equivalent (subscription); Qwen 
   (e.g. 0 returned for an all-negative list, a subsequence check where the task asks for a sublist).
 - **Still no significant prompt effect**, for any reviewer, on catches or false alarms.
 
+## Reason before verdict (`reasonfirst_v1`, Qwen only)
+
+`neutral_v1` asks for the verdict first and the explanation last, so a wrong reason could be an after-the-fact
+justification. `reasonfirst_v1` is the same prompt with one change: `explanation` comes first in the JSON answer.
+
+Plan, written before the run: Qwen 3.5 9B on `samples_v2`, `natural_mbpp_v1`, `natural_mbpp_gemini_v1` and
+`natural_mbpp_lite_v1` (504 calls, local). Compared with the logged `neutral_v1` calls on the same samples: catch and false
+alarm on test labels (exact McNemar, Holm-adjusted over these 8 tests), and `BUG` verdicts with the right reason on the
+44 real MBPP+ bugs. Any outcome is reported here.
+
 ## Harder tasks (`samples_v3`: 150 buggy + 150 correct, BigCodeBench)
 
 HumanEval and MBPP functions are short, so v3 uses BigCodeBench (`bigcode/bigcodebench`, split `v0.1.4`):
