@@ -58,3 +58,15 @@ def test_http_errors_say_why_and_only_temporary_ones_are_retried(monkeypatch, st
 
 def test_redirects_are_refused_so_the_key_stays_with_the_configured_host():
     assert mod._NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.test") is None
+
+
+def test_a_key_with_a_line_end_works_and_never_shows_up_in_an_error(monkeypatch):
+    monkeypatch.setenv("MINE_KEY", "sk-secret\r\n")
+    seen = []
+    monkeypatch.setattr(mod, "_open", lambda req, timeout: seen.append(req.get_header("Authorization")) or io.BytesIO(
+        b'{"error": {"message": "model is loading"}}'))
+    with pytest.raises(RuntimeError, match="model is loading"):  # HTTP 200 with an error body: show the reason
+        _reviewer().review("T", "x = 1\n")
+    assert seen == ["Bearer sk-secret"]
+    monkeypatch.setenv("MINE_KEY", " \n")
+    assert not _reviewer().is_available()[0]

@@ -40,8 +40,12 @@ class OpenAICompatReviewer:
         self.concurrency = int(cfg.get("concurrency", 1))
         self.max_cost_usd = cfg.get("max_cost_usd")
 
+    def _key(self) -> str:
+        """Without the line end a copied key can carry: http.client would print the whole key in its error."""
+        return os.environ.get(self.api_key_env, "").strip()
+
     def is_available(self) -> tuple[bool, str]:
-        if self.api_key_env and not os.environ.get(self.api_key_env):
+        if self.api_key_env and not self._key():
             return False, f"{self.api_key_env} is not set (add it to .env)"
         return True, ""
 
@@ -53,7 +57,7 @@ class OpenAICompatReviewer:
             body["temperature"] = self.temperature
         headers = {"Content-Type": "application/json", "User-Agent": "review-bench"}
         if self.api_key_env:
-            headers["Authorization"] = f"Bearer {os.environ[self.api_key_env]}"
+            headers["Authorization"] = f"Bearer {self._key()}"
         req = urllib.request.Request(f"{self.url}/chat/completions", json.dumps(body).encode("utf-8"), headers)
         start = time.perf_counter()
         try:
@@ -63,6 +67,8 @@ class OpenAICompatReviewer:
             raise RuntimeError(f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:500]}") from None
         latency = time.perf_counter() - start
 
+        if not data.get("choices"):  # some servers answer 200 with an error body
+            raise RuntimeError(f"no answer from the server: {str(data)[:500]}")
         raw = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
         tokens_in, tokens_out = usage.get("prompt_tokens") or 0, usage.get("completion_tokens") or 0

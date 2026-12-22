@@ -82,3 +82,18 @@ def test_local_models_are_added_to_the_config_but_never_replace_it(tmp_path):
     local.write_text(yaml.safe_dump({"reviewers": {"mine": {"model": "m"}, "claude": {"model": "other"}}}))
     r = load_config(local=local)["reviewers"]
     assert r["mine"]["model"] == "m" and r["claude"]["model"] != "other"
+
+
+def test_a_body_that_is_not_an_object_gets_a_400(server):
+    assert _post(server + "/api/review", ["x"])[0] == 400
+
+
+def test_one_broken_model_entry_does_not_hide_the_others(server):
+    ui.LOCAL_MODELS.write_text(yaml.safe_dump({"reviewers": {"broken": {"adapter": "openai", "model": "m"}}}))
+    rows = {m["name"]: m for m in json.load(urllib.request.urlopen(server + "/api/state"))["models"]}
+    assert not rows["broken"]["ok"] and "url" in rows["broken"]["why"] and "claude" in rows
+
+
+def test_a_second_server_on_the_same_port_is_refused(server):
+    with pytest.raises(OSError):
+        ui.make_server(int(server.rsplit(":", 1)[1]))

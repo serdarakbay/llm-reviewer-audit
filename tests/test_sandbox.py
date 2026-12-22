@@ -114,3 +114,9 @@ def test_container_failure_is_an_error_not_a_failing_test(monkeypatch):
                         lambda *a, **k: subprocess.CompletedProcess(a, 125, "", "Cannot connect to the Docker daemon"))
     with pytest.raises(RuntimeError, match="Docker"):
         run_tests("x = 1\n", "", "f", container=True)
+
+
+def test_non_ascii_output_does_not_fail_correct_code():
+    assert run_program("print('\u2192')").passed
+    r = run_program("import sys; sys.stderr.buffer.write(b'\\x81\\xff'); sys.exit(1)")
+    assert not r.passed and r.returncode == 1

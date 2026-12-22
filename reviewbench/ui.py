@@ -7,6 +7,7 @@ a review can cost money.
 
 import json
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,8 +33,11 @@ def models(cfg: dict) -> list[dict]:
     prompt = Prompt.load("neutral_v1")
 
     def row(name: str) -> dict:
-        r = build_reviewer(name, cfg, prompt)
-        ok, why = r.is_available()
+        try:
+            r = build_reviewer(name, cfg, prompt)
+            ok, why = r.is_available()
+        except KeyError as e:  # a hand-edited entry must not hide the other models
+            return {"name": name, "model": "", "ok": False, "why": f"missing or unknown setting: {e.args[0]}"}
         return {"name": name, "model": r.model, "ok": ok, "why": why}
 
     with ThreadPoolExecutor() as pool:  # some checks wait on a local server or a CLI
@@ -121,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = json.loads(raw)
         except ValueError:
-            return self._json(400, {"error": "The request is not valid JSON or is over 1 MB."})
+            body = None
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "The request is not a JSON object or is over 1 MB."})
         if self.path == "/api/models":
             try:
                 add_model(body)
@@ -141,5 +147,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def make_server(port: int) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = sys.platform != "win32"  # on Windows it would let a second server share the port
+
+
+def make_server(port: int) -> Server:
+    return Server(("127.0.0.1", port), Handler)

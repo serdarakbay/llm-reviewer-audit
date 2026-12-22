@@ -42,11 +42,12 @@ def run_program(source: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> RunResult:
         script.write_text(source, encoding="utf-8")
         proc = subprocess.Popen(
             # -I: isolated mode (ignore env vars, user site, script dir on sys.path)
-            [sys.executable, "-I", str(script)],
+            [sys.executable, "-I", "-X", "utf8", str(script)],
             cwd=tmp,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             start_new_session=sys.platform != "win32",
         )
         try:

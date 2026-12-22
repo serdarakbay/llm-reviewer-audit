@@ -323,7 +323,11 @@ def ui(port: int = typer.Option(8765, help="Port on 127.0.0.1."),
 
     from reviewbench.ui import make_server
 
-    server = make_server(port)
+    try:
+        server = make_server(port)
+    except OSError:
+        console.print(f"[red]Port {port} is in use.[/] Is the page already open? Otherwise choose another one with --port.")
+        raise typer.Exit(1)
     url = f"http://127.0.0.1:{server.server_port}"
     console.print(f"{url}  (only reachable from this computer; Ctrl+C stops it)")
     if open_browser:
@@ -554,6 +558,54 @@ def graph_site(
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8", newline="\n")
     console.print(f"wrote {out}")
+
+
+def _grading_items(store: Path) -> list[dict]:
+    import relate
+
+    from reviewbench.graph import RIGHT_REASON_DOC
+    from reviewbench.second_grader import items
+
+    db = relate.connect(str(store), read_only=True)
+    try:
+        return items(db, (ROOT / RIGHT_REASON_DOC).read_text(encoding="utf-8"))
+    finally:
+        db.close()
+
+
+@graph_app.command("grade-sheet")
+def grade_sheet(
+    out: Path = typer.Option(ROOT / "grading" / "sheet.html", help="HTML form to write."),
+    store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
+) -> None:
+    """An offline form for a second person to grade the BUG answers without seeing reviewer names or first grades."""
+    from reviewbench.second_grader import sheet
+
+    rows = _grading_items(store)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(sheet(rows), encoding="utf-8", newline="\n")
+    console.print(f"wrote {out} ({len(rows)} answers)")
+
+
+@graph_app.command("grade-agreement")
+def grade_agreement(
+    grades: Path = typer.Argument(..., exists=True, dir_okay=False, help="grades.json downloaded from the form."),
+    store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
+) -> None:
+    """How far the second grades agree with the first ones: share, Cohen's kappa and the differences."""
+    import json
+
+    from reviewbench.second_grader import agreement
+
+    try:
+        a = agreement(_grading_items(store), json.loads(grades.read_text(encoding="utf-8")))
+    except ValueError as e:
+        console.print(f"[red]{e}[/]")
+        raise typer.Exit(1)
+    kappa = "-" if a["kappa"] is None else f"{a['kappa']:.2f}"
+    console.print(f"same grade: {a['same']} of {a['n']}, Cohen's kappa {kappa}")
+    for d in a["different"]:
+        console.print(f"  {d['key']} {d['reviewer']}: first {d['grade']}, second {d['second']}", highlight=False)
 
 
 @graph_app.command("query")

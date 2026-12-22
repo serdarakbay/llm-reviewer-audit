@@ -62,10 +62,9 @@ class Prompt:
         return cls(name, version, (prompts_dir / f"{key}.txt").read_text(encoding="utf-8"))
 
     def render(self, task_prompt: str, code: str, context: str = "") -> str:
-        # str.replace, not str.format: the template contains literal JSON braces.
-        return self.template.replace("{task_prompt}", task_prompt.strip("\n")).replace(
-            "{code}", number_lines(code)
-        ).replace("{context}", context.strip("\n"))
+        # Not str.format: the template contains literal JSON braces. One pass, so a slot name in the code stays as it is.
+        slots = {"task_prompt": task_prompt.strip("\n"), "code": number_lines(code), "context": context.strip("\n")}
+        return re.sub(r"\{(task_prompt|code|context)\}", lambda m: slots[m.group(1)], self.template)
 
 
 def persona_text(raw: str) -> str:

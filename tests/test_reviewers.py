@@ -138,3 +138,8 @@ def test_adapters_send_persona_as_system_prompt(tmp_path):
     assert cmd[cmd.index("--system-prompt") + 1] == "You test.\n"
     cmd = ClaudeReviewer({"model": "m", "cli_path": "claude.exe"}, Prompt.load("neutral_v1")).command()
     assert cmd[cmd.index("--system-prompt") + 1] == SYSTEM_PROMPT
+
+
+def test_slots_inside_the_reviewed_code_are_left_alone():
+    p = Prompt("t", "v1", "{task_prompt}|{code}|{context}")
+    assert p.render("a {code}", "f'{context} {code}'", "note") == "a {code}|1 | f'{context} {code}'|note"

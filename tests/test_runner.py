@@ -108,6 +108,12 @@ def test_retry_gives_up_after_max_and_on_non_retryable():
 DAILY_429 = RuntimeError("429 RESOURCE_EXHAUSTED. Generate content requests per day limit exceeded on Free Tier.")
 
 
+def test_a_per_minute_limit_is_retried_but_a_long_one_stops():
+    assert is_retryable(RuntimeError("HTTP 429: Rate limit reached for m on requests per min. Try again in 20s"))
+    assert not is_retryable(RuntimeError("HTTP 429: Rate limit reached for m on tokens per day"))
+    assert not is_retryable(RuntimeError("5-hour limit reached"))
+
+
 def test_daily_quota_is_not_retried():
     assert not is_retryable(DAILY_429)
     assert not is_retryable(RuntimeError("You've hit your usage limit"))
