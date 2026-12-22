@@ -10,7 +10,7 @@ opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code 
 ## Main finding: from weaker reviewers, a right verdict is often a lucky one
 
 On 22 real bugs in model-written code, every `BUG` answer was graded: does it name the actual defect? An AI assistant
-(Claude) confirmed the bugs by running the code and graded the answers. No person has checked the grades yet.
+(Claude) confirmed the bugs by running the code and graded the answers; a second AI from another family agrees.
 
 | reviewer (neutral prompt) | said `BUG` | right reason | partly right | wrong reason |
 |---|---|---|---|---|
@@ -35,7 +35,9 @@ The page with every bug, its code and every answer: [site/index.html](site/index
 
 **Limits of this finding:** 22 bugs is a small number, and the reviewers judged the same bugs, so the 27 + 27 verdicts
 are not independent. The grader, Claude, is also the reviewer with the most right reasons, and LLM judges can favour their
-own model family. A blind form for a human check is ready (`graph grade-sheet`). The strong / weak grouping was made after seeing the results. Read it
+own model family. So Gemini Argon graded the same
+answers blind, under rules fixed before the run: right reasons are then 25 of 27 against 8 of 27, and all Claude answers keep their grade
+([second grading](docs/second_grading.md)). Both graders are AIs; no person has checked the grades yet. The strong / weak grouping was made after seeing the results. Read it
 as counts, not as rates that hold in general. Every grade is in
 [docs/right_reason_review.md](docs/right_reason_review.md); `python -m reviewbench graph query right_reason` prints
 the table.
