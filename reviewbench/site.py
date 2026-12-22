@@ -145,7 +145,9 @@ def page(db, right_reason_text: str) -> str:
 <p class="ui key">{key}</p>
 <p>{nobody} of the {n} bugs were named for the right reason by no reviewer.</p>
 <p class="dim">Read these as counts, not general rates: {n} bugs is a small number, all reviewers judged the same bugs, and
-the grader was an AI (Claude), which is also one of the five reviewers; no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
+the grader was an AI (Claude), which is also one of the five reviewers. A second
+AI (Gemini Argon, another of the five) graded the same answers blind and agreed on 46 of 54
+(<a href="{REPO}/blob/master/docs/second_grading.md">second grading</a>); no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
 (<a href="{REPO}/blob/master/docs/results.md">false alarms and all tables</a>).</p>
 <h2>Three cases</h2>
 {"".join(cases)}

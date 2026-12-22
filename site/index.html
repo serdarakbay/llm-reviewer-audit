@@ -37,7 +37,9 @@ details.bug>div{padding:4px 0 22px}
 <p class="ui key"><span><i class="m right" role="img" aria-label="right reason" title="right reason"></i>right reason</span><span><i class="m partial" role="img" aria-label="partly right" title="partly right"></i>partly right</span><span><i class="m wrong" role="img" aria-label="wrong reason" title="wrong reason"></i>wrong reason</span><span><i class="m missed" role="img" aria-label="did not flag it" title="did not flag it"></i>did not flag it</span></p>
 <p>8 of the 22 bugs were named for the right reason by no reviewer.</p>
 <p class="dim">Read these as counts, not general rates: 22 bugs is a small number, all reviewers judged the same bugs, and
-the grader was an AI (Claude), which is also one of the five reviewers; no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
+the grader was an AI (Claude), which is also one of the five reviewers. A second
+AI (Gemini Argon, another of the five) graded the same answers blind and agreed on 46 of 54
+(<a href="https://github.com/serdarakbay/llm-reviewer-audit/blob/master/docs/second_grading.md">second grading</a>); no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
 (<a href="https://github.com/serdarakbay/llm-reviewer-audit/blob/master/docs/results.md">false alarms and all tables</a>).</p>
 <h2>Three cases</h2>
 <section class="case"><h3>Same verdict, different understanding</h3><p>All five reviewers say BUG. Only three of them know why.</p><p><strong>The defect:</strong> reads <code>s[(i+1) % len]</code> instead of <code>s[i % len]</code>. <code>(&#x27;10000100110011&#x27;, 3)</code> returns <code>0</code>, the right answer is <code>1</code>.</p><p class="ui dim">Task given to the writer</p><pre class="task">Write a python function to find the number of numbers with an odd value when rotating a binary string the given number of times.

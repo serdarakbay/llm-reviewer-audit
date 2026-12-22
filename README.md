@@ -31,7 +31,7 @@ number, and Qwen says it should check the *first* character: both "caught" the b
 
 ![results page: each reviewer's answers on the 22 bugs](docs/img/results_page.png)
 
-The page with every bug, its code and every answer: [site/index.html](site/index.html) (download it and open it in a browser).
+**[Open the results page](https://serdarakbay.github.io/llm-reviewer-audit/)**: every bug, its code and every answer.
 
 **Limits of this finding:** 22 bugs is a small number, and the reviewers judged the same bugs, so the 27 + 27 verdicts
 are not independent. The grader, Claude, is also the reviewer with the most right reasons, and LLM judges can favour their
