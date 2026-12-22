@@ -315,6 +315,27 @@ def mutant_sheet(
     console.print(f"wrote {out}")
 
 
+@app.command("ui")
+def ui(port: int = typer.Option(8765, help="Port on 127.0.0.1."),
+       open_browser: bool = typer.Option(True, "--open/--no-open", help="Open the page in the browser.")) -> None:
+    """Compare reviewers, also your own models, on one piece of code in the browser. Keys stay in .env."""
+    import webbrowser
+
+    from reviewbench.ui import make_server
+
+    server = make_server(port)
+    url = f"http://127.0.0.1:{server.server_port}"
+    console.print(f"{url}  (only reachable from this computer; Ctrl+C stops it)")
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
 @app.command("review")
 def review(
     file: Path = typer.Argument(..., exists=True, dir_okay=False, help="Python file to review."),

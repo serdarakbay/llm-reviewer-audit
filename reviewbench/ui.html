@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>review-bench: compare reviewers</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#fbfaf7;--card:#fff;--ink:#1d1f21;--ink2:#5d6166;--line:#dedbd3;--go:#1f6f54;--on:#fff;
+--bad:#b3392f;--code:#f3f1ea}
+@media (prefers-color-scheme:dark){:root{--bg:#141516;--card:#1c1e20;--ink:#ebe9e4;--ink2:#a3a5a8;--line:#34373a;
+--go:#5cc09a;--on:#10231c;--bad:#ef7d70;--code:#111213}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 20px 64px}h1{font:600 28px/1.2 Georgia,serif;margin:0 0 6px}
+h2{font-size:15px;margin:0 0 10px}p{margin:0 0 12px;max-width:75ch}.dim{color:var(--ink2)}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;margin-top:24px}
+@media (max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+label.f{display:block;font-weight:600;margin:0 0 14px}label.f span{font-weight:400;color:var(--ink2)}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:5px;padding:9px 11px;font:inherit;
+font-weight:400;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px}
+textarea{font:13px/1.55 ui-monospace,Consolas,monospace;resize:vertical}
+button{font:600 15px system-ui,sans-serif;padding:10px 18px;border-radius:6px;border:1px solid var(--go);cursor:pointer;
+background:var(--go);color:var(--on)}button.plain{background:none;color:var(--go)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+.model{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.model input{margin:4px 0 0;flex:none}.model small{display:block;color:var(--ink2)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600}
+details form{margin-top:12px}.msg{color:var(--bad);min-height:1.5em;margin:8px 0 0}
+#known{border-left:3px solid var(--go);padding:4px 0 4px 14px;margin:26px 0 0}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;overflow-wrap:anywhere}
+.card h3{margin:0;font-size:15px}.card .v{font-size:22px;font-weight:700;margin:8px 0 4px}.v.BUG{color:var(--bad)}.v.OK{color:var(--go)}
+.card pre{background:var(--code);padding:8px 10px;border-radius:5px;overflow-x:auto;font:12px/1.5 ui-monospace,Consolas,monospace}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+</style></head><body><main>
+<h1>Compare reviewers on your code</h1>
+<p class="dim">This page runs on your computer. API keys stay in your <code>.env</code> file and are never shown here. The code
+you review is sent only to the models you tick.</p>
+<div class="cols"><form id="review">
+<label class="f">Start from a known bug <span>(optional)</span><select id="example"><option value="">Your own code</option></select></label>
+<label class="f">What should the code do? <span>(optional)</span><textarea id="task" rows="3"></textarea></label>
+<label class="f">Code<textarea id="code" rows="16" spellcheck="false" required></textarea></label>
+<button id="go">Review</button><p class="msg" id="msg" role="alert"></p></form>
+<section><h2>Models</h2><div id="models"><p class="dim">Checking which models can run…</p></div>
+<details><summary>Add your own model</summary><form id="add">
+<p class="dim">Any service or local server with an OpenAI-compatible API.</p>
+<label class="f">Name<input id="a-name" placeholder="my-model" required></label>
+<label class="f">API address<input id="a-url" placeholder="https://api.openai.com/v1" required></label>
+<label class="f">Model id<input id="a-model" required></label>
+<label class="f">Name of the key variable in .env <span>(leave empty for a local server)</span><input id="a-env" placeholder="OPENAI_API_KEY" autocomplete="off"></label>
+<button class="plain">Add model</button><p class="msg" id="a-msg" role="alert"></p></form></details></section></div>
+<p id="known" hidden></p><div id="cards" aria-live="polite"></div>
+</main><script>
+const $ = id => document.getElementById(id);
+let state = {models: [], examples: []}, chosen = null;
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await r.json(); if (!r.ok) throw new Error(data.error); return data;
+}
+async function load() {
+  state = await (await fetch('/api/state')).json();
+  const ticked = new Set([...document.querySelectorAll('.model input:checked')].map(i => i.value));
+  $('models').replaceChildren(...state.models.map(m => {
+    const row = el('label', '', 'model'), box = el('input'), text = el('span', m.name);
+    box.type = 'checkbox'; box.value = m.name; box.disabled = !m.ok; box.checked = m.ok && ticked.has(m.name);
+    text.append(el('small', m.ok ? m.model : m.model + ': ' + m.why)); row.append(box, text); return row;
+  }));
+  if ($('example').length === 1) state.examples.forEach((x, i) => $('example').add(new Option(x.name, i)));
+}
+$('example').onchange = e => {
+  const x = state.examples[e.target.value]; chosen = x || null;
+  $('task').value = x ? x.task : ''; $('code').value = x ? x.code : ''; $('known').hidden = true; $('cards').replaceChildren();
+};
+$('code').oninput = () => { chosen = null; $('example').value = ''; };
+$('review').onsubmit = async e => {
+  e.preventDefault(); $('msg').textContent = '';
+  const picked = [...document.querySelectorAll('.model input:checked')].map(i => i.value);
+  if (!picked.length) { $('msg').textContent = 'Tick at least one model.'; return; }
+  const code = $('code').value, task = $('task').value, known = chosen; $('go').disabled = true; $('known').hidden = true;
+  $('cards').replaceChildren();
+  await Promise.all(picked.map(async model => {
+    const card = el('article', '', 'card'); card.append(el('h3', model), el('p', 'Reviewing…', 'dim')); $('cards').append(card);
+    try {
+      const r = await post('/api/review', {model, task, code}); card.lastChild.remove();
+      card.append(el('div', r.verdict === 'PARSE_ERROR' ? 'No readable answer' : r.verdict + (r.line ? ', line ' + r.line : ''), 'v ' + r.verdict));
+      const line = code.split('\n')[r.line - 1]; if (r.line && line) card.append(el('pre', line.trim()));
+      card.append(el('p', r.explanation), el('small', r.latency_s.toFixed(1) + ' s' + (r.cost_usd ? ', $' + r.cost_usd.toFixed(4) + ' at list price' : ''), 'dim'));
+    } catch (err) { card.lastChild.remove(); card.append(el('p', err.message, 'msg')); }
+  }));
+  $('go').disabled = false;
+  if (known) { $('known').textContent = 'The known defect: ' + known.defect.replaceAll('`', '') + '. Did each reviewer name it, or only say BUG?'; $('known').hidden = false; }
+};
+$('add').onsubmit = async e => {
+  e.preventDefault(); $('a-msg').textContent = '';
+  try {
+    await post('/api/models', {name: $('a-name').value, url: $('a-url').value, model: $('a-model').value, api_key_env: $('a-env').value});
+    e.target.reset(); await load();
+  } catch (err) { $('a-msg').textContent = err.message; }
+};
+load().catch(() => { $('msg').textContent = 'The local server does not answer. Is it still running?'; });
+</script></body></html>

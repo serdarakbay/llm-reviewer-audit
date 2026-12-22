@@ -89,14 +89,28 @@ python -m reviewbench graph query right_reason     # the main table, from the pu
 python -m reviewbench report results\samples-v2    # rebuild a result table from the logged calls
 ```
 
-**Compare your own model.** Your key stays in `.env` on your computer and is sent only to the model's provider. For
-another Ollama or Gemini model, add an entry under `reviewers:` in `config.yaml`:
+**Compare models in the browser.** `ui` opens a page on your own computer: paste code, or load one of the 22 real bugs,
+tick the models and read their answers side by side.
+
+```powershell
+python -m reviewbench ui
+```
+
+"Add your own model" takes any service or local server with an OpenAI-compatible API. Keys stay in `.env` on your
+computer: the page asks only for the variable's name, and each key is sent only to that model's provider.
+
+**Measure your own model.** A model added in the page works in every command. You can also add it under `reviewers:` in
+`config.yaml`:
 
 ```yaml
   my-model:
-    adapter: ollama            # or gemini (needs GEMINI_API_KEY in .env, and the two usd_per_mtok_* prices; set max_cost_usd as a cap)
-    url: http://localhost:11434
-    model: <name shown by "ollama list">
+    adapter: openai                     # or ollama, gemini
+    url: https://api.openai.com/v1
+    model: <model id>
+    api_key_env: OPENAI_API_KEY         # the variable in .env; leave out for a local server
+    usd_per_mtok_input: 0               # set both prices to log the cost and to make max_cost_usd work
+    usd_per_mtok_output: 0
+    max_cost_usd: 1.0
 ```
 
 ```powershell
@@ -106,7 +120,7 @@ python -m reviewbench report results\my-run
 ```
 
 This gives catch rate, localization, false alarms and cost. Whether the *reason* is right still has to be judged by
-hand. Other providers need a small adapter in `reviewbench/reviewers/`.
+hand.
 
 **Review a git change.** `review-diff` reviews each changed function and exits 1 on a bug or if a review failed, so it
 works as a pre-commit hook. The review graph, `route`, `search` and the MCP server are in

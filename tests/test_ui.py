@@ -1,0 +1,84 @@
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+import yaml
+
+from reviewbench import ui
+from reviewbench.config import load_config
+from reviewbench.reviewers.base import ReviewResult
+
+GOOD = {"name": "my-model", "url": "https://api.example.test/v1", "model": "m1", "api_key_env": "MY_KEY"}
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    monkeypatch.setattr(ui, "LOCAL_MODELS", tmp_path / "models.local.yaml")
+    s = ui.make_server(0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{s.server_port}"
+    s.shutdown()
+    s.server_close()
+
+
+def _post(url, body, **headers):
+    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as e:
+        return e.code, json.load(e)
+
+
+def test_page_and_state_never_contain_a_key(server, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "TOP-SECRET")
+    page = urllib.request.urlopen(server + "/").read().decode()
+    state = urllib.request.urlopen(server + "/api/state").read().decode()
+    assert "<title>" in page and "TOP-SECRET" not in page + state
+    data = json.loads(state)
+    assert {"name", "model", "ok", "why"} <= set(data["models"][0])
+    assert len(data["examples"]) == 22 and all(x["defect"] and x["code"] for x in data["examples"])
+
+
+def test_review_returns_the_answer_or_the_error(server, monkeypatch):
+    class Fake:
+        def review(self, task, code):
+            if code == "boom":
+                raise RuntimeError("HTTP 401: bad key")
+            return ReviewResult("BUG", 1, f"task was {task}", "raw", 0.5, cost_usd=0.01)
+
+    monkeypatch.setattr(ui, "build_reviewer", lambda name, cfg, prompt: Fake())
+    status, r = _post(server + "/api/review", {"model": "claude", "task": "T", "code": "x"})
+    assert status == 200 and (r["verdict"], r["line"], r["explanation"]) == ("BUG", 1, "task was T")
+    status, r = _post(server + "/api/review", {"model": "claude", "task": "T", "code": "boom"})
+    assert status == 502 and "401" in r["error"]
+    assert _post(server + "/api/review", {"model": "claude", "task": "", "code": " "})[0] == 400
+
+
+@pytest.mark.parametrize("headers", [{"Origin": "https://evil.test"}, {"Host": "evil.test"},
+                                     {"Content-Type": "text/plain"}])
+def test_other_sites_cannot_start_paid_calls(server, headers):
+    assert _post(server + "/api/review", {"model": "claude", "code": "x"}, **headers)[0] == 403
+
+
+def test_add_model_saves_the_variable_name_not_a_key(server):
+    assert _post(server + "/api/models", GOOD)[0] == 200
+    saved = yaml.safe_load(ui.LOCAL_MODELS.read_text(encoding="utf-8"))
+    assert saved["reviewers"]["my-model"] == {"adapter": "openai", "url": "https://api.example.test/v1", "model": "m1",
+                                              "api_key_env": "MY_KEY"}
+
+
+@pytest.mark.parametrize("bad", [{"name": "claude"}, {"name": "../x"}, {"url": "http://api.example.test/v1"},
+                                 {"api_key_env": "sk-abc123"}, {"model": ""}])
+def test_add_model_refuses_bad_values(server, bad):
+    status, r = _post(server + "/api/models", {**GOOD, **bad})
+    assert status == 400 and r["error"] and not ui.LOCAL_MODELS.exists()
+
+
+def test_local_models_are_added_to_the_config_but_never_replace_it(tmp_path):
+    local = tmp_path / "models.local.yaml"
+    local.write_text(yaml.safe_dump({"reviewers": {"mine": {"model": "m"}, "claude": {"model": "other"}}}))
+    r = load_config(local=local)["reviewers"]
+    assert r["mine"]["model"] == "m" and r["claude"]["model"] != "other"

@@ -147,7 +147,7 @@ reviewbench/
   mutate.py     AST mutation operators
   sandbox.py    run code + tests in a subprocess with a timeout
   writer.py     natural bugs: Claude or Gemini as writer
-  reviewers/    base.py (interface, prompts, parsing), ollama.py, gemini.py, claude.py
+  reviewers/    base.py (interface, prompts, parsing), ollama.py, gemini.py, claude.py, openai_compat.py
   runner.py     resume, retries, per-reviewer concurrency, budget cap, JSONL logging
   scoring.py    metrics, Wilson CI, McNemar, Holm
   report.py     report.md + plots
@@ -163,6 +163,7 @@ reviewbench/
   relate_ext.py `relate run reviewbench`: graph build through Relate's extension mount (MCP client)
   insights.py   graph insights: real-bug blind spots, writer x reviewer, catch per bug type
   site.py       graph site: the results page site/index.html, every number from the store
+  ui.py, ui.html  ui: compare reviewers on one piece of code in the browser (127.0.0.1 only)
   queries.py    graph query: saved Cypher files in queries/, or raw Cypher, read-only
   mcp_server.py MCP server: recommend_reviewer, similar_bugs, search_reviews, review_code
 examples/       max_gap.py: an off-by-one example for route

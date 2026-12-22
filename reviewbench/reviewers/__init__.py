@@ -19,6 +19,8 @@ def build_reviewer(name: str, cfg: dict, prompt: Prompt):
         from reviewbench.reviewers.gemini import GeminiReviewer as cls
     elif adapter == "claude":
         from reviewbench.reviewers.claude import ClaudeReviewer as cls
+    elif adapter == "openai":
+        from reviewbench.reviewers.openai_compat import OpenAICompatReviewer as cls
     else:
         raise KeyError(f"no adapter {adapter!r} for reviewer {name!r}")
     reviewer = cls(rcfg, prompt)
