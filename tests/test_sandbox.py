@@ -120,3 +120,13 @@ def test_non_ascii_output_does_not_fail_correct_code():
     assert run_program("print('\u2192')").passed
     r = run_program("import sys; sys.stderr.buffer.write(b'\\x81\\xff'); sys.exit(1)")
     assert not r.passed and r.returncode == 1
+
+
+def test_a_killed_container_says_so_instead_of_looking_like_a_failed_test(monkeypatch):
+    import subprocess
+
+    from reviewbench import sandbox
+
+    monkeypatch.setattr(sandbox.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 137, "", ""))
+    r = run_tests("x = 1\n", "", "f", container=True)
+    assert not r.passed and "memory" in r.stderr

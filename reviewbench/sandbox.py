@@ -81,7 +81,8 @@ def run_in_container(source: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> RunRe
         raise RuntimeError(f"Docker could not run the sandbox: {proc.stderr.strip()[-500:]}")
     if proc.returncode == 124:  # coreutils `timeout`; 137 is a kill (also by the memory limit)
         return RunResult(passed=False, timed_out=True, returncode=None, stderr="timeout")
-    return RunResult(passed=proc.returncode == 0, timed_out=False, returncode=proc.returncode, stderr=proc.stderr[-2000:])
+    stderr = "killed: over the 4 GB memory limit or the time limit" if proc.returncode == 137 else proc.stderr[-2000:]
+    return RunResult(passed=proc.returncode == 0, timed_out=False, returncode=proc.returncode, stderr=stderr)
 
 
 def build_test_program(code: str, test: str, entry_point: str) -> str:

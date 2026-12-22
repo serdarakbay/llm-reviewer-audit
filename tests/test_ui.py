@@ -97,3 +97,22 @@ def test_one_broken_model_entry_does_not_hide_the_others(server):
 def test_a_second_server_on_the_same_port_is_refused(server):
     with pytest.raises(OSError):
         ui.make_server(int(server.rsplit(":", 1)[1]))
+
+
+def test_a_foreign_host_cannot_read_the_page_and_only_this_computer_can_connect(server):
+    req = urllib.request.Request(server + "/api/state", headers={"Host": "evil.test"})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req)
+    assert e.value.code == 403
+    s = ui.make_server(0)
+    s.server_close()
+    assert s.server_address[0] == "127.0.0.1"
+
+
+def test_models_added_at_the_same_time_are_all_saved(server):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(8) as pool:
+        codes = list(pool.map(lambda i: _post(server + "/api/models", {**GOOD, "name": f"m{i}"})[0], range(8)))
+    assert codes == [200] * 8
+    assert len(yaml.safe_load(ui.LOCAL_MODELS.read_text(encoding="utf-8"))["reviewers"]) == 8

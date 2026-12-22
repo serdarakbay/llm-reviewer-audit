@@ -8,6 +8,7 @@ a review can cost money.
 import json
 import re
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,6 +27,7 @@ from reviewbench.site import defects
 PAGE = Path(__file__).with_name("ui.html")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 MAX_BODY = 1_000_000
+_save_lock = threading.Lock()
 
 
 def models(cfg: dict) -> list[dict]:
@@ -70,10 +72,11 @@ def add_model(body: dict) -> None:
         raise ValueError("Model: enter the model id.")
     if env and not re.fullmatch(r"[A-Z][A-Z0-9_]*", env):
         raise ValueError("Key variable: enter the NAME of the variable in .env, for example OPENAI_API_KEY, not the key.")
-    saved = (yaml.safe_load(LOCAL_MODELS.read_text(encoding="utf-8")) if LOCAL_MODELS.exists() else None) or {}
     entry = {"adapter": "openai", "url": url, "model": model} | ({"api_key_env": env} if env else {})
-    saved.setdefault("reviewers", {})[name] = entry
-    LOCAL_MODELS.write_text(yaml.safe_dump(saved, sort_keys=False), encoding="utf-8")
+    with _save_lock:  # the server answers requests in parallel
+        saved = (yaml.safe_load(LOCAL_MODELS.read_text(encoding="utf-8")) if LOCAL_MODELS.exists() else None) or {}
+        saved.setdefault("reviewers", {})[name] = entry
+        LOCAL_MODELS.write_text(yaml.safe_dump(saved, sort_keys=False), encoding="utf-8")
 
 
 def run_review(body: dict) -> dict:

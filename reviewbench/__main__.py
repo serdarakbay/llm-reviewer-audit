@@ -216,16 +216,14 @@ def report(
     groups = group_by(calls, GROUP_KEYS)
     title = ", ".join(d.name for d in run_dirs)
 
-    t = Table(title=f"{title}: {len(calls)} calls (rates with Wilson 95% CI)")
-    for col in ("reviewer/model", "prompt", "catch rate", "localization", "false alarm", "precision", "F1",
-                "parse fail", "errors", "latency", "cost"):
-        t.add_column(col)
+    t = Table(title=f"{title}: {len(calls)} calls (intervals and all other columns are in report.md)")
+    for col in ("reviewer", "prompt", "catch rate", "false alarm", "F1", "cost"):
+        t.add_column(col, overflow="fold")
     for (reviewer, model, pname, pver), group in groups.items():
         s = summarize(group)
-        t.add_row(f"{reviewer}/{model}", f"{pname}_{pver}", _fmt(s["catch_rate"]), _fmt(s["localization"]),
-                  _fmt(s["false_alarm_rate"]), _fmt(s["precision"]),
-                  "-" if s["f1"] is None else f"{s['f1']:.3f}", _fmt(s["parse_failure_rate"]),
-                  str(s["n_errors"]), "-" if s["mean_latency_s"] is None else f"{s['mean_latency_s']:.1f}s",
+        catch, alarm = ("-" if r.value is None else f"{r.value:.0%} ({r.k}/{r.n})"
+                        for r in (s["catch_rate"], s["false_alarm_rate"]))
+        t.add_row(reviewer, f"{pname}_{pver}", catch, alarm, "-" if s["f1"] is None else f"{s['f1']:.3f}",
                   f"${s['cost_usd']:.2f}")
     console.print(t)
 

@@ -70,3 +70,36 @@ def test_a_key_with_a_line_end_works_and_never_shows_up_in_an_error(monkeypatch)
     assert seen == ["Bearer sk-secret"]
     monkeypatch.setenv("MINE_KEY", " \n")
     assert not _reviewer().is_available()[0]
+
+
+def test_a_real_redirect_does_not_send_the_key_on(monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    seen = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(302)
+            self.send_header("Location", "/elsewhere")
+            self.end_headers()
+
+        def do_GET(self):
+            seen.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    s = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    monkeypatch.setenv("MINE_KEY", "secret")
+    try:
+        with pytest.raises(RuntimeError, match="HTTP 302"):
+            _reviewer(url=f"http://127.0.0.1:{s.server_port}/v1").review("T", "x = 1\n")
+    finally:
+        s.shutdown()
+        s.server_close()
+    assert seen == []
