@@ -31,11 +31,12 @@ are broken down by bug type and by prompt.
    stricter MBPP+ tests, so the bug hides from the example) and `samples_v3` (150 BigCodeBench tasks with
    imports, longer docstrings and numpy/pandas code).
 2. **Natural bugs** (`data/natural_plus_v1.jsonl`, `data/natural_mbpp_v1.jsonl`,
-   `data/natural_mbpp_gemini_v1.jsonl`). Claude (and, for MBPP+, Gemini Flash) writes solutions to
+   `data/natural_mbpp_gemini_v1.jsonl`, `data/natural_mbpp_lite_v1.jsonl`). Claude (and, for MBPP+, Gemini Flash and
+   Flash-Lite) writes solutions to
    HumanEval and MBPP+ tasks; solutions that fail the stricter HumanEval+ / MBPP+ tests become
    buggy samples, passing ones correct samples (for MBPP+, as many as there are bugs). This is the
-   realistic "review the model's code" setting. Failing solutions are reviewed by hand, because a failing
-   test is not always a bug in the solution.
+   realistic "review the model's code" setting. Failing solutions are reviewed by hand (Flash-Lite's by an AI
+   assistant), because a failing test is not always a bug in the solution.
 3. **Reviewers** see only the task description and the line-numbered code — never the tests or the bug
    type — and answer `{"verdict": "BUG"|"OK", "line": int|null, "explanation": str}`. Two main prompts:
    `neutral_v1` ("is it correct?") and `adversarial_v1` ("this code may contain a bug, try hard to find it");
@@ -136,8 +137,9 @@ a file with several bugs gets only the first one the reviewer reports.
   canonical solutions were verified on Windows only (48 of 515 excluded here; another OS would exclude a
   different set). Its bugs are injected mutations, not model-written; only the 15 false alarms shared by
   the three strong reviewers were checked by hand.
-- Only two writers (Claude Sonnet 5.5, Gemini 3.8 Flash), both strong models; the same-model question is
-  not tested for weak writers.
+- Three writers: Claude Sonnet 5.5, Gemini 3.8 Flash and the weaker Gemini 3.5 Flash-Lite. For Flash-Lite's code an AI
+  assistant (Claude, also a reviewer) set the classes and the right-reason grades, not a person. That set is not in the
+  review graph, so `route`, `graph insights` and the results page do not use it.
 
 ## Project layout
 

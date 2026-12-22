@@ -5,7 +5,7 @@
 **When an LLM reviewer says "BUG", does it know what the bug is?**
 
 Many tools ask a second LLM to review code that a first LLM wrote. This project measures how good that second
-opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,009 code samples, 16,751 logged calls.
+opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code samples, 17,547 logged calls.
 
 ## Main finding: a right verdict is often a lucky one
 
@@ -34,6 +34,21 @@ are not independent. One person did the grading. The strong / weak grouping was 
 as counts, not as rates that hold in general. Every grade is in
 [docs/right_reason_review.md](docs/right_reason_review.md); `python -m reviewbench graph query right_reason` prints
 the table.
+
+**Second set, weaker writer, same pattern.** Gemini Flash-Lite wrote the same tasks and made 24 real bugs. Here an AI
+assistant (Claude, also one of the reviewers) classed the bugs and graded the answers, not a person, so this is weaker
+evidence and is counted separately:
+
+| reviewer (neutral prompt) | said `BUG` | right reason | partly right | wrong reason |
+|---|---|---|---|---|
+| Gemini 4 Argon | 21 of 24 | **21** | 0 | 0 |
+| Claude Sonnet 5.5 | 18 of 24 | **18** | 0 | 0 |
+| Gemini 3.8 Flash | 18 of 24 | **17** | 0 | 1 |
+| Qwen 3.5 9B (local) | 16 of 24 | **3** | 6 | 7 |
+| Gemini 3.5 Flash-Lite (wrote the code) | 6 of 24 | **2** | 2 | 2 |
+
+These bugs are easier: 10 of the 24 break the example given in the task, and Claude, Flash and Argon named all 10.
+Qwen named 1 of them. [All tables](docs/results.md#a-weaker-writer-gemini-flash-lite-natural_mbpp_lite_v1).
 
 ## Other findings
 
@@ -133,7 +148,7 @@ works as a pre-commit hook. The review graph, `route`, `search` and the MCP serv
 - "Correct" means "passes the tests". Some reference solutions are wrong, so some false alarms are real findings.
 - Few prompts were tested, and results can depend on their wording. Not every reviewer ran every prompt.
 - Reviewers do not run under identical settings (thinking level, temperature).
-- Only two writer models, both strong. Manual classes and grades are one person's judgement.
+- Three writer models. On the first two the classes and grades are one person's judgement, on the third an AI's.
 
 Full list: [docs/method.md](docs/method.md#known-limitations).
 

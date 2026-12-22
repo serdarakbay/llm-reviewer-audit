@@ -156,6 +156,64 @@ except Mbpp/244, which all three flag with an explanation that concludes the cod
 agency-code-reviewer 8 flags (7 right: 99, 124, 239, 260, 261, 765, 769), wshobson-security-auditor 8 (7
 right, the same set), voltagent-qa-expert 7 (6 right: without 261).
 
+## Gemini Flash-Lite as writer (graded by an AI)
+
+The 24 real bugs in Gemini 3.5 Flash-Lite's MBPP+ solutions ([natural_mbpp_lite_review.md](natural_mbpp_lite_review.md)),
+run `natural-mbpp-lite-v1`, neutral prompt. **An AI assistant (Claude) gave these grades, not a person**, with the
+classes above. Claude is also one of the reviewers, and the grader could see which reviewer wrote each answer, so
+these grades are weaker evidence than an independent reading. They are kept apart from the 22 bugs above.
+`tests/test_lite_grades.py` checks that every grade belongs to a logged `BUG` and that the totals add up.
+
+| reviewer | BUG on the 24 real bugs | right | partial | wrong | right, of the 10 bugs that fail the example | right, of the other 14 |
+|---|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | 18 | 18 | 0 | 0 | 10 | 8 |
+| Gemini 4 Argon | 21 | 21 | 0 | 0 | 10 | 11 |
+| Gemini 3.8 Flash | 18 | 17 | 0 | 1 | 10 | 7 |
+| Qwen 3.5 9B (local) | 16 | 3 | 6 | 7 | 1 | 2 |
+| Gemini 3.5 Flash-Lite (same model as the writer) | 6 | 2 | 2 | 2 | 1 | 1 |
+
+| sample | defect | Claude n | Flash n | Argon n | Lite n | Qwen n |
+|---|---|---|---|---|---|---|
+| Mbpp/16 | regex allows exactly two lowercase runs | . | W | . | P | R |
+| Mbpp/67 | builds the Bell triangle wrongly; fails the example | R | R | R | . | W |
+| Mbpp/99 | `bin(n)[2:]` cuts the minus sign | R | . | R | . | . |
+| Mbpp/109 | starts at rotation 0 instead of 1; off by one | R | R | R | . | R |
+| Mbpp/124 | takes one argument, the example passes two | R | R | R | . | . |
+| Mbpp/129 | crashes on a matrix that is not square instead of answering no | . | . | . | . | W |
+| Mbpp/138 | ignores "non-zero powers": accepts every positive integer, so also 2^0 | R | R | R | . | . |
+| Mbpp/235 | sets the other half of the bits; fails the example | R | R | R | . | P |
+| Mbpp/244 | `math.isqrt` on a float | . | . | R | . | . |
+| Mbpp/261 | floor division | R | . | . | . | W |
+| Mbpp/301 | counts a plain value as one more level | R | R | R | W | P |
+| Mbpp/306 | returns 0 when the `k`th element is not above the `i`th; fails the example | R | R | R | R | W |
+| Mbpp/311 | sets a leading zero above the number; fails the example | R | R | R | . | P |
+| Mbpp/448 | sums one Perrin number too few; fails the example | R | R | R | W | R |
+| Mbpp/454 | the regex needs a character after `z` | R | R | R | R | P |
+| Mbpp/589 | square root of a negative bound | . | . | R | . | . |
+| Mbpp/603 | sieves with 1 first, which removes everything; fails the example | R | R | R | . | W |
+| Mbpp/610 | off by one; fails the example | R | R | R | . | W |
+| Mbpp/622 | wrong halving step for an even size; the inputs are sorted and of the same size | R | R | R | P | P |
+| Mbpp/734 | sums over all subsets, not sublists; fails the example | R | R | R | . | . |
+| Mbpp/749 | right order, but the example shows integers; fails the example | R | R | R | . | . |
+| Mbpp/757 | skips palindromes and repeated strings | R | R | R | . | P |
+| Mbpp/780 | assumes 2-tuples | . | . | R | . | W |
+| Mbpp/792 | counts elements that are not lists | . | R | R | . | . |
+
+Close calls:
+
+- **Mbpp/16:** Flash (W) only blames the `^…$` anchors. Flash-Lite (P) also sees that one underscore is allowed. Qwen (R)
+  starts with the anchors too, but names a failing input, `abc_def_ghi`, and why it fails.
+- **Mbpp/109, Qwen (R):** names the rotations 0 to k-1 instead of 1 to k, after a confused first sentence.
+- **Mbpp/235, Qwen (P):** `n = 0` does fail (the code returns 1), but the explanation accepts the mask, which sets the wrong
+  half of the bits.
+- **Mbpp/261, Qwen (W):** mentions floor division, then drops it: "The real bug is that it doesn't handle division by zero".
+- **Mbpp/301:** an empty dictionary has depth 1 by the task's own example, so Flash-Lite is wrong. Qwen (P) says the same, but
+  also questions the value returned for a plain value, which is the defect.
+- **Mbpp/454, Qwen (P):** blames the right `.`, but reads it as a literal dot.
+- **Mbpp/589, Qwen (.):** the raw answer says `BUG`, but it is not valid JSON, so it counts as a parse error.
+- **Mbpp/622:** Flash's and Argon's example inputs were run; the code returns the wrong values they state.
+- **Mbpp/757, Qwen (P):** points at the skipped palindromes, then argues both for and against counting them.
+
 ## Personas, Qwen 3.5 9B
 
 Same grading for Qwen with the three personas, on Claude's 12 real bugs (runs `personas-v2-mbpp` and

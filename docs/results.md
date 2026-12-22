@@ -2,12 +2,14 @@
 
 Back to the [README](../README.md).
 
-All numbers come from logged calls: 16,751 calls in 17 run directories (main sets: `ollama-full-v1`,
+All numbers come from logged calls: 17,547 calls in 18 run directories (main sets: `ollama-full-v1`,
 `gemini-full-v1`, `claude-full-v1`, `gemini-lite-full-v1`, `gemini-argon-full-v1`, `natural-plus-v1`,
-`natural-mbpp-v1`, `samples-v2`; repeat run `samples-v2-repeat`; writer × reviewer `natural-mbpp-gemini-v1`;
+`natural-mbpp-v1`, `samples-v2`; repeat run `samples-v2-repeat`; writer × reviewer `natural-mbpp-gemini-v1` and
+`natural-mbpp-lite-v1`;
 personas `personas-v1`, `personas-v2-synth`, `personas-v2-mbpp`, `personas-v2-plus`; BigCodeBench `samples-v3`; graph-context prompt
 `graphctx-v2` and `graphctx-lite-v2`, reported in the [graph.md](graph.md#graph-context-in-the-prompt-graphctx_v1)). 396 calls failed at the
-Gemini API spending cap and are excluded from every rate; no other API errors. Brackets are Wilson 95% CIs. Significance = exact McNemar on the same samples, Holm-adjusted
+Gemini API spending cap and are excluded from every rate; 6 more
+failed in `natural-mbpp-lite-v1` (an expired login, a dropped connection) and were repeated. Brackets are Wilson 95% CIs. Significance = exact McNemar on the same samples, Holm-adjusted
 across the 40 comparisons in each report (adding reviewers adds comparisons, so the adjustment gets
 stricter). Gemini 4 Argon ran with the neutral prompt only on the `samples_v1` and natural sets, to fit
 the API credit; on `samples_v2` it ran both prompts. Every call (verdict, raw response, tokens, cost) is
@@ -208,6 +210,42 @@ The 2×2 table, neutral prompt, real bugs flagged **for the right reason** (grad
   than Claude and Flash, Holm p ≤ 0.033), including 7 of the 16 reference bugs, but gives the right reason
   for only 2 of the 7 real Gemini bugs it flags. Its false alarms on passing code (13%) are not
   significantly above the others' after Holm adjustment.
+
+## A weaker writer: Gemini Flash-Lite (`natural_mbpp_lite_v1`)
+
+Gemini 3.5 Flash-Lite solved the same 377 MBPP+ tasks with the same writer prompt. 79 solutions fail the tests (Claude:
+46, Gemini Flash: 60); the set holds these 79 plus 79 passing solutions (seed 42). **24 of the 79 are writer bugs**, 15
+are reference bugs, 40 are not settled by the task ([natural_mbpp_lite_review.md](natural_mbpp_lite_review.md)). An AI
+assistant (Claude) set these classes before any reviewer ran, and later graded the reasons
+([right_reason_review.md](right_reason_review.md#gemini-flash-lite-as-writer-graded-by-an-ai)). No person did, and
+Claude is also one of the reviewers. The set is therefore reported here only: it is not in the review graph, the 22-bug
+table or the results page.
+
+Neutral prompt:
+
+| reviewer | catch rate, test labels (n=79) | flagged the 24 real bugs (right reason) | flagged the 15 reference bugs | false alarm on correct code (n=79) |
+|---|---|---|---|---|
+| Claude Sonnet 5.5 | 46% [35–57] | 18 of 24 (18) | 3 of 15 | 3.8% [1–11] |
+| Gemini 3.8 Flash | 43% [33–54] | 18 of 24 (17) | 2 of 15 | 2.5% [1–9] |
+| Gemini 4 Argon | 65% [54–74] | 21 of 24 (21) | 6 of 15 | 10.1% [5–19] |
+| Gemini 3.5 Flash-Lite (same model) | 10% [5–19] | 6 of 24 (2) | 0 of 15 | 2.5% [1–9] |
+| Qwen 3.5 9B (local) | 41% [30–52] | 16 of 24 (3) | 4 of 15 | 16.5% [10–26] |
+
+Cost at list price: Argon $0.91, Flash $0.26, Flash-Lite $0.03, Claude $1.08 (subscription), Qwen $0 (local).
+
+- **The pattern of the 22 bugs repeats.** Claude, Flash and Argon name the defect in 56 of their 57 `BUG`s on real bugs,
+  Flash-Lite and Qwen in 5 of 22. The strong / weak grouping was fixed on the earlier bugs, not on these.
+- **By verdict, Qwen looks close to Claude and Flash** (16 against 18 real bugs; catches on test labels do not differ
+  significantly). By reason it is far behind (3 against 18 and 17).
+- **These bugs are easier.** 10 of the 24 fail the example written in the task. Claude, Flash and Argon name all 10. On
+  the other 14 they name 8, 7 and 11.
+- **Flash-Lite rarely flags its own code** (10% of its failing solutions, significantly fewer than every other
+  reviewer). It flagged 30% of Gemini Flash's failing solutions. The tasks and bugs differ, so this does not show a
+  same-model effect.
+- **Argon flags the most:** significantly more failing solutions than any other reviewer. Its false alarms are not
+  significantly different from any other reviewer's.
+- Only Mbpp/129 was named by nobody. Several bugs repeat a mistake of the earlier writers on the same task, so the 24 are
+  not fully new evidence.
 
 ## Subtle synthetic bugs (`samples_v2`: 67 buggy + 67 correct, MBPP+)
 
