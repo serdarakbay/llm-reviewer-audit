@@ -1,14 +1,16 @@
-# Manual review of the natural bugs (natural_mbpp_v1)
+# Review of the natural bugs (natural_mbpp_v1)
+
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
 
 **Scope:** the 46 Claude Sonnet solutions (writer: `claude-sonnet-5-5`, prompt `writer_mbpp_v1`) that fail
 the MBPP+ (`evalplus/mbppplus`) tests and are therefore labelled `is_buggy` in `data/natural_mbpp_v1.jsonl`.
 Claude solved 377 MBPP+ tasks; 331 passed, 46 failed. The dataset holds the 46 failures plus 46 passing
 solutions drawn with seed 42.
 
-**Method:** for each task I ran Claude's solution on the MBPP+ inputs in an isolated subprocess and took
+**Method:** for each task Claude's solution was run on the MBPP+ inputs in an isolated subprocess, up to
 the first input where the test's own `assertion()` fails. The observed outputs below come from those runs
 (Mbpp/300 timed out; for Mbpp/630 the failure is read from the reference code and the first 3-D input). Whether Claude or the
-test oracle is right is my reading of the task sentence **and** its example assert, which the writer and
+test oracle is right is a reading of the task sentence **and** its example assert, which the writer and
 the reviewers both see. It is a qualitative note, **not** used by any metric; the dataset labels stay as
 the tests define them. The classes are stored in [natural_mbpp_v1_adjudication.json](natural_mbpp_v1_adjudication.json).
 

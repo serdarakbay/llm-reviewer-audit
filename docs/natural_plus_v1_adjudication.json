@@ -1,5 +1,5 @@
 {
-  "_note": "Manual adjudication of the buggy samples in data/natural_plus_v1.jsonl (see natural_bugs_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports.",
+  "_note": "Adjudication by an AI assistant (Claude), not a person, of the buggy samples in data/natural_plus_v1.jsonl (see natural_bugs_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports.",
   "HumanEval/76#natural": "claude_bug",
   "HumanEval/132#natural": "claude_bug",
   "HumanEval/91#natural": "reference_bug",

@@ -1,4 +1,6 @@
-# Manual review of the subtle mutants (samples_v2)
+# Review of the subtle mutants (samples_v2)
+
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
 
 **Scope:** the 67 buggy samples in `data/samples_v2.jsonl`. Each is one AST mutation of an MBPP+ reference
 solution that **passes the 3 original MBPP asserts** (one of which is shown to the reviewer as the example)
@@ -6,8 +8,8 @@ and **fails the MBPP+ tests**. 377 MBPP+ tasks were tried with every mutant of e
 such a mutant. Each buggy sample is paired with the unmodified reference solution of the same task.
 
 **Method:** `python -m reviewbench mutant-sheet` lists every mutant with its diff and the first MBPP+ input
-where it fails (expected vs got, run in the sandbox): [samples_v2_sheet.md](samples_v2_sheet.md). I
-classified each mutant by whether the task text (one sentence plus one example assert, all the reviewer
+where it fails (expected vs got, run in the sandbox): [samples_v2_sheet.md](samples_v2_sheet.md). Each
+mutant was classed by whether the task text (one sentence plus one example assert, all the reviewer
 sees besides the code) makes the mutant's behaviour wrong. The classes are stored in
 [samples_v2_adjudication.json](samples_v2_adjudication.json). This is a qualitative check, not used by
 any metric; the dataset labels stay as the tests define them.

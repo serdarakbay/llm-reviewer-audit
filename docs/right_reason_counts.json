@@ -1,5 +1,5 @@
 {
-  "_note": "Manual right-reason grading, copied from docs/right_reason_review.md (neutral prompt, MBPP+ real bugs only). Per writer and reviewer: how many BUG verdicts on the writer's real bugs name the actual defect (right) or point at the right spot but misdescribe it (partial). Judgement, not a metric. A missing reviewer is not graded yet.",
+  "_note": "Right-reason grading by an AI assistant (Claude), copied from docs/right_reason_review.md (neutral prompt, MBPP+ real bugs only). Per writer and reviewer: how many BUG verdicts on the writer's real bugs name the actual defect (right) or point at the right spot but misdescribe it (partial). Judgement, not a metric. A missing reviewer is not graded yet.",
   "claude": {
     "claude": {
       "right": 4,

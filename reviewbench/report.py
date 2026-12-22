@@ -188,7 +188,7 @@ def plot_cost_f1(groups: dict[tuple, list[dict]], path: Path) -> None:
 def build_markdown(calls: list[dict], groups: dict[tuple, list[dict]], comps: list[dict],
                    sources: list[str], plots: list[str]) -> str:
     lines = [
-        "# review-bench report",
+        "# llm-reviewer-audit report",
         "",
         f"Generated {datetime.now():%Y-%m-%d %H:%M} from {len(calls)} logged calls in: "
         + ", ".join(f"`{s}`" for s in sources),
@@ -255,16 +255,16 @@ ADJUDICATION_MEANING = {
 
 
 def adjudicated_markdown(groups: dict[tuple, list[dict]], adjudication: dict[str, str]) -> str:
-    """Per-sample verdict table for manually adjudicated samples (too few for rates)."""
+    """Per-sample verdict table for adjudicated samples (too few for rates)."""
     ids = [s for s in adjudication if not s.startswith("_")]
     order = {c: i for i, c in enumerate(ADJUDICATION_MEANING)}
     ids.sort(key=lambda s: (order.get(adjudication[s], 9), s))
     keys = list(groups)
     verdict = {(k, c["sample_id"]): c for k in keys for c in groups[k] if c.get("error") is None}
     lines = [
-        "## Adjudicated view (manual, qualitative)",
+        "## Adjudicated view (qualitative)",
         "",
-        "The labels above come from the tests. Here each labelled-buggy sample is also shown with my manual "
+        "The labels above come from the tests. Here each labelled-buggy sample is also shown with its reviewed "
         f"class. {adjudication.get('_note', '')} `B` = reviewer said BUG, `.` = OK, `?` = parse error, "
         "blank = no call.",
         "",

@@ -1,4 +1,4 @@
-# review-bench report
+# llm-reviewer-audit report
 
 Generated 2026-11-25 04:38 from 1800 logged calls in: `ollama-full-v1`, `gemini-full-v1`, `claude-full-v1`, `gemini-lite-full-v1`, `gemini-argon-full-v1`
 

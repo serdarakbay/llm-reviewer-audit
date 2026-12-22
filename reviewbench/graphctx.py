@@ -4,7 +4,7 @@ For a sample, vector search finds the most similar Samples of OTHER tasks (the s
 excluded, so no answer leaks in), then two graph reads build a short note:
   - bug patterns: (Sample)-[:HAS_BUG]->(BugType) plus the injected change (Sample.mutation) of the nearest mutants;
   - past catches: explanations on (Reviewer)-[:REVIEWED]->(buggy Sample) edges that found the bug for the right
-    reason (reported line within +-1 of the injected line, or graded `right` by hand for natural bugs);
+    reason (reported line within +-1 of the injected line, or graded `right` for natural bugs);
   - team-confirmed bugs: BUG explanations on reviews recorded by the tool that the team labeled buggy (feedback.py).
 """
 

@@ -1,11 +1,13 @@
-# Manual review of the natural bugs (natural_plus_v1)
+# Review of the natural bugs (natural_plus_v1)
+
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
 
 **Scope:** the 7 Claude Sonnet solutions (writer: `claude-sonnet-5-5`) that fail the HumanEval+
 (`evalplus/humanevalplus`) tests and are therefore labelled `is_buggy` in `data/natural_plus_v1.jsonl`.
 
-**Method:** for each task I ran Claude's solution and the HumanEval+ reference solution on the HumanEval+
-inputs, in an isolated subprocess, and took the first input where they disagree. The observed outputs
-below come from those runs. Whether Claude or the reference is right is my reading of the docstring: a
+**Method:** for each task Claude's solution and the HumanEval+ reference solution were run on the HumanEval+
+inputs, in an isolated subprocess, and the first input where they disagree was taken. The observed outputs
+below come from those runs. Whether Claude or the reference is right is a reading of the docstring: a
 qualitative note, **not** used by any metric. The labels in the dataset stay as the tests define them.
 
 ## Result
@@ -47,7 +49,7 @@ reappear in HumanEval+). Natural-bug catch rates must be read with this in mind:
 | HumanEval/116 | arguable | . | B | B | . | B | B |
 | HumanEval/151 | arguable | . | . | . | . | . | B |
 
-Reasons given for the `B` verdicts on the two Claude bugs (from `explanation`, checked by hand):
+Reasons given for the `B` verdicts on the two Claude bugs (from `explanation`, checked one by one):
 
 - **132, gemini neutral:** names the failing input `'[][][]'` and the wrong pairing that causes it — the
   right bug, at the right place.

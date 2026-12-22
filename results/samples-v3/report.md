@@ -1,4 +1,4 @@
-# review-bench report
+# llm-reviewer-audit report
 
 Generated 2026-11-26 13:29 from 1503 logged calls in: `samples-v3`
 

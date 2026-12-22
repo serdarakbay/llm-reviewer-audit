@@ -46,7 +46,7 @@ def all_words(query: str) -> str:
 
 def search(db, query: str, reviewer: str | None = None) -> dict:
     """Every review whose explanation matches `query` (all plain words, or AND/OR/NOT in capitals as written; a
-    "quoted phrase" matches adjacent words), best first, and per reviewer how many of those verdicts were right: by the manual adjudication
+    "quoted phrase" matches adjacent words), best first, and per reviewer how many of those verdicts were right: by the adjudication
     where there is one (natural bugs, samples_v2), else by whether the sample is buggy. Raises ValueError on query syntax Relate
     rejects."""
     terms = all_words(query)

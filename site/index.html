@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>review-bench: does the reviewer know what the bug is?</title>
+<title>llm-reviewer-audit: does the reviewer know what the bug is?</title>
 <meta name="description" content="Five LLM reviewers, 22 real bugs in model-written code: how often BUG comes with the right reason.">
 <style>
 :root{color-scheme:light dark;--bg:#fbfaf7;--card:#fff;--ink:#1d1f21;--ink2:#5d6166;--line:#dedbd3;--right:#1f6f54;
@@ -37,8 +37,8 @@ details.bug>div{padding:4px 0 22px}
 <p class="ui key"><span><i class="m right" role="img" aria-label="right reason" title="right reason"></i>right reason</span><span><i class="m partial" role="img" aria-label="partly right" title="partly right"></i>partly right</span><span><i class="m wrong" role="img" aria-label="wrong reason" title="wrong reason"></i>wrong reason</span><span><i class="m missed" role="img" aria-label="did not flag it" title="did not flag it"></i>did not flag it</span></p>
 <p>8 of the 22 bugs were named for the right reason by no reviewer.</p>
 <p class="dim">Read these as counts, not general rates: 22 bugs is a small number, all reviewers judged the same bugs, and
-one grader read the answers. Only bugs are shown here; the reviewers also flag correct code
-(<a href="https://github.com/serdarakbay/review-bench/blob/master/docs/results.md">false alarms and all tables</a>).</p>
+the grader was an AI (Claude), which is also one of the five reviewers; no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
+(<a href="https://github.com/serdarakbay/llm-reviewer-audit/blob/master/docs/results.md">false alarms and all tables</a>).</p>
 <h2>Three cases</h2>
 <section class="case"><h3>Same verdict, different understanding</h3><p>All five reviewers say BUG. Only three of them know why.</p><p><strong>The defect:</strong> reads <code>s[(i+1) % len]</code> instead of <code>s[i % len]</code>. <code>(&#x27;10000100110011&#x27;, 3)</code> returns <code>0</code>, the right answer is <code>1</code>.</p><p class="ui dim">Task given to the writer</p><pre class="task">Write a python function to find the number of numbers with an odd value when rotating a binary string the given number of times.
 assert odd_Equivalent(&quot;011001&quot;,6) == 3</pre><p class="ui dim">Code by claude-sonnet-5-5</p><pre><b>  1</b>  def odd_Equivalent(s, n):
@@ -281,10 +281,10 @@ assert (Diff([10, 15, 20, 25, 30, 35, 40], [25, 40, 35])) == [10, 20, 30, 15]</p
 <b> 25</b>      # Let&#x27;s check:
 <b> 26</b>      # list(set(li1) - set(li2))</pre><ul class="answers"><li><i class="m right" role="img" aria-label="right reason" title="right reason"></i><strong>Claude Sonnet 5.5</strong> <span class="tag">right reason, line 1</span><br>The function body only assigns two sets and then contains comments, with no return statement, so Diff always returns None and the assert fails.</li><li><i class="m right" role="img" aria-label="right reason" title="right reason"></i><strong>Gemini 4 Argon</strong> <span class="tag">right reason, line 26</span><br>The function is incomplete and does not have a return statement, so it always returns None instead of the list difference.</li><li><i class="m right" role="img" aria-label="right reason" title="right reason"></i><strong>Gemini 3.8 Flash</strong> <span class="tag">right reason, line 1</span><br>The function does not contain a return statement and ends with unfinished comments, returning None instead of the difference between the lists.</li><li><i class="m right" role="img" aria-label="right reason" title="right reason"></i><strong>Qwen 3.5 9B (local)</strong> <span class="tag">right reason, line 1</span><br>The function body is incomplete and missing the actual return statement; it only contains comments and analysis without implementing the logic to compute the difference between the two lists.</li><li><i class="m right" role="img" aria-label="right reason" title="right reason"></i><strong>Gemini 3.5 Flash-Lite</strong> <span class="tag">right reason, line 2</span><br>The function is incomplete and contains only comments after line 3, failing to return any result.</li></ul></div></details>
 <h2>How it was measured</h2>
-<p>Two models each solved the same coding tasks. Solutions that failed the tests were read one by one, because a failing
+<p>Two models each solved the same coding tasks. An AI assistant (Claude) read the solutions that failed the tests one by one, because a failing
 test is often the test&rsquo;s own mistake; only real bugs were kept. The reviewers saw the task and the code, never the
 tests or the label.</p>
-<p><a href="https://github.com/serdarakbay/review-bench">Code, data and every logged call</a> &middot;
-<a href="https://github.com/serdarakbay/review-bench/blob/master/docs/right_reason_review.md">all grades</a> &middot;
-<a href="https://github.com/serdarakbay/review-bench/blob/master/docs/method.md">method</a></p>
+<p><a href="https://github.com/serdarakbay/llm-reviewer-audit">Code, data and every logged call</a> &middot;
+<a href="https://github.com/serdarakbay/llm-reviewer-audit/blob/master/docs/right_reason_review.md">all grades</a> &middot;
+<a href="https://github.com/serdarakbay/llm-reviewer-audit/blob/master/docs/method.md">method</a></p>
 </main></body></html>

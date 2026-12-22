@@ -1,6 +1,6 @@
 """README figures: the writer x reviewer matrix, the persona effect and the samples_v3 rates.
 
-Every number comes from logged calls in results/ plus the manual right-reason
+Every number comes from logged calls in results/ plus the right-reason
 counts in docs/right_reason_counts.json. Missing runs or rows are left out of
 the figure, never estimated, so the figures can be rebuilt as runs land.
 """
@@ -152,14 +152,14 @@ def plot_writer_reviewer(path: Path) -> dict:
                         loc="left")
         ax_fa.set_xlabel("%  (whiskers: 95% CI)", color=INK_2, fontsize=9)
     legend = [Patch(color=INK_2, alpha=0.25, label="flagged BUG"),
-              Patch(color=INK_2, label="right reason (manual)"),
+              Patch(color=INK_2, label="right reason (AI-graded)"),
               Patch(facecolor="none", edgecolor=INK_2, hatch="////", label="partial reason")]
     fig.legend(handles=legend, loc="upper left", bbox_to_anchor=(0.01, 0.925), ncol=3, frameon=False,
                labelcolor=INK_2, fontsize=9)
     fig.suptitle("Is a model a better reviewer of its own code?", x=0.01, y=0.995, ha="left", color=INK,
                  fontsize=14, fontweight="bold")
-    fig.text(0.01, 0.945, "Natural bugs in MBPP+ solutions, neutral prompt. Real bugs = manually adjudicated "
-             "test failures. Shaded row = the reviewer is the writer's model.", color=INK_2, fontsize=9)
+    fig.text(0.01, 0.945, "Natural bugs in MBPP+ solutions, neutral prompt. Real bugs = failures confirmed on "
+             "review. Shaded row = the reviewer is the writer's model.", color=INK_2, fontsize=9)
     fig.subplots_adjust(left=0.19, right=0.98, top=0.84, bottom=0.075)
     fig.savefig(path, dpi=150, facecolor=SURFACE)
     plt.close(fig)

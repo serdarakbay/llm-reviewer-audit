@@ -1,4 +1,4 @@
-# CLAUDE.md — review-bench
+# CLAUDE.md — llm-reviewer-audit (formerly review-bench)
 
 ## What this project is
 A benchmark that measures **how well LLMs review code written by another (or the same) LLM**.
@@ -115,7 +115,7 @@ prompts/neutral_v1.txt
 prompts/adversarial_v1.txt
 prompts/edgecases_v1.txt, writer_v1.txt, writer_mbpp_v1.txt
 prompts/personas/  # persona system prompts + LICENSES.md
-docs/              # results.md (full tables), manual reviews, adjudication JSON, README images
+docs/              # results.md (full tables), review documents, adjudication JSON, README images
 config.yaml
 data/              # generated datasets (published; never regenerated silently)
 results/           # run outputs: calls.jsonl + reports are published; *.log, *.sh and smoke-* are not
@@ -132,7 +132,7 @@ tests/             # pytest
 - **Statistics:** Wilson 95% CI on every rate; exact McNemar on the same samples for catch and false alarm, only for prompt-effect pairs and same-prompt reviewer pairs, Holm-adjusted across the report.
 - **`review` default reviewer:** F1 from the runs listed under `review.results` (same prompt `neutral_v1`, same model as config); among available reviewers within `f1_tolerance` (0.02) of the best F1, the cheapest per call wins, because such small F1 gaps are not significant. Whole file in one call, `--task` optional.
 - **Natural bugs** (Claude Sonnet as writer, same model as the claude reviewer) live in `data/natural_v1.jsonl`, separate from `samples_v1`; their bug line is unknown, so localization is not scored for them. Writer outputs are cached in `data/natural_v1_raw.jsonl`.
-- **Writer × reviewer matrix:** Gemini 3.8 Flash wrote the same 377 MBPP+ tasks with the same writer prompt (`build-natural --source mbpp-gemini` → `data/natural_mbpp_gemini_v1.jsonl`, run `natural-mbpp-gemini-v1`). Test failures are adjudicated by hand (`docs/*_adjudication.json`: writer bug / reference bug / arguable) and every `BUG` on a real bug is graded for the right reason (`docs/right_reason_review.md`), because MBPP+ test failures are mostly not writer bugs.
+- **Writer × reviewer matrix:** Gemini 3.8 Flash wrote the same 377 MBPP+ tasks with the same writer prompt (`build-natural --source mbpp-gemini` → `data/natural_mbpp_gemini_v1.jsonl`, run `natural-mbpp-gemini-v1`). Test failures are adjudicated by an AI assistant (Claude), never described as human work (`docs/*_adjudication.json`: writer bug / reference bug / arguable) and every `BUG` on a real bug is graded for the right reason (`docs/right_reason_review.md`), because MBPP+ test failures are mostly not writer bugs.
 - **Persona stage 2 was reduced for credit:** Gemini Flash personas ran on `samples_v2` only (all three); Flash-Lite personas also ran on the natural-bug sets and Gemini's code; Argon ran two personas on `samples_v2` only; the natural-bug sets and Gemini's code are covered by Claude, Qwen and Flash-Lite.
 
 ## Working rules
@@ -165,7 +165,7 @@ tests/             # pytest
   - **Stage 1 (selection, free):** Ollama `qwen3.5:9b` on all 200 `samples_v1` samples, run `personas-v1`: neutral (re-run in the same batch and with the same `num_ctx: 16384`, so run-to-run noise and settings do not differ from the personas) + 7 personas, full text = 1,600 calls. Trimmed versions are run only for personas the full-text rule rejects; more variants can be added later to the same run (resume cache).
   - **Selection criterion (fixed before running, never changed after):** F1 on `samples_v1`, after the full/trimmed rule. The 3 personas with the highest F1 go to stage 2. Ties: lower false-alarm rate wins. The off-target control (`agency-software-architect`) is not eligible; its stage-1 result is reported as is.
   - **Stage 2 (test, on other data to avoid selection bias):** best 3 personas + neutral + adversarial, reviewers Claude, Gemini Flash, Gemini Argon, Flash-Lite, Qwen, on `samples_v2` and the natural-bug sets (Claude's and Gemini's code). Before running: count calls, estimate Gemini cost (paid tier; credit from Google AI Pro developer credits if available) and Claude quota, and add the step to the paid-steps list.
-  - **Analysis:** per reviewer × variant: catch rate, false alarm, F1, mean tokens and cost per call; real bugs judged by the manual adjudication (and right-reason grading). Persona vs neutral by exact McNemar on the same samples, Holm-adjusted within the persona section.
+  - **Analysis:** per reviewer × variant: catch rate, false alarm, F1, mean tokens and cost per call; real bugs judged by the adjudication (and right-reason grading). Persona vs neutral by exact McNemar on the same samples, Holm-adjusted within the persona section.
   - **Done when:** README has a "Persona results" section (table, 3–4 sentence finding, The Agency source and license note) and a persona can be added by dropping one `.md` file.
 - **v3 harder tasks (built 2026-11-25):** BigCodeBench (`bigcode/bigcodebench`, split `v0.1.4`) to escape the catch-rate ceiling. `build-dataset --version v3` → `data/samples_v3.jsonl`: 150 tasks that need only the standard library + numpy/pandas (no network), canonical solution verified on this machine (48 excluded in `dataset_v3.exclude_ids`), one test-killing mutation each (paired, like `samples_v1`). Reviewers: Claude, Qwen, Gemini Flash, Flash-Lite, Argon; neutral prompt only (run `samples-v3`). The reviewer sees the full BigCodeBench prompt (imports, signature, docstring) and the code, as with HumanEval. Natural bugs on BigCodeBench: not done (optional). The 15 false alarms shared by Claude, Flash and Argon are adjudicated in `docs/samples_v3_false_alarms.md`.
 

@@ -1,4 +1,4 @@
-# review-bench report
+# llm-reviewer-audit report
 
 Generated 2026-12-22 15:33 from 1920 logged calls in: `natural-mbpp-gemini-v1`
 
@@ -200,9 +200,9 @@ Two reviewers on the same samples and prompt, combined: **AND** = BUG only if bo
 
 * = significant at 0.05 after Holm adjustment (within this section).
 
-## Adjudicated view (manual, qualitative)
+## Adjudicated view (qualitative)
 
-The labels above come from the tests. Here each labelled-buggy sample is also shown with my manual class. Manual adjudication of the buggy samples in data/natural_mbpp_gemini_v1.jsonl (see natural_mbpp_gemini_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports. `B` = reviewer said BUG, `.` = OK, `?` = parse error, blank = no call.
+The labels above come from the tests. Here each labelled-buggy sample is also shown with its reviewed class. Adjudication by an AI assistant (Claude), not a person, of the buggy samples in data/natural_mbpp_gemini_v1.jsonl (see natural_mbpp_gemini_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports. `B` = reviewer said BUG, `.` = OK, `?` = parse error, blank = no call.
 
 - **gemini_bug**: the writer's (Gemini's) output contradicts the task: `BUG` is right
 - **reference_bug**: the writer follows the docstring, the test oracle does not: `OK` is right

@@ -122,7 +122,7 @@ for inp, exp in zip(inputs, results):
 
 
 def first_failure(code: str, test: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> str:
-    """For manual review: the first MBPP+ input where `code` fails, as 'input / expected / got' lines.
+    """For review: the first MBPP+ input where `code` fails, as 'input / expected / got' lines.
 
     Runs in the sandbox subprocess like every other test run.
     """

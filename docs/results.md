@@ -16,6 +16,9 @@ the API credit; on `samples_v2` it ran both prompts. Every call (verdict, raw re
 in `results/<run>/calls.jsonl` and every dataset in `data/`, so the tables can be rebuilt without new API
 calls: `python -m reviewbench report <run dirs...>`.
 
+**Who judged:** wherever this page says that a failure is a real bug, that a false alarm is a real defect, or that a reason
+is right, an AI assistant (Claude) made that judgement, not a person. Claude is also one of the reviewers under test.
+
 ## Key findings
 
 1. **No same-model effect detected.** Claude Sonnet 5.5 and Gemini 3.8 Flash each wrote solutions to the same 377
@@ -31,7 +34,7 @@ calls: `python -m reviewbench report <run dirs...>`.
    are what separate reviewers, and many of them are real defects in the reference solutions (11 of the 12
    most-flagged MBPP+ references).
 4. **Failing tests are a poor label for model-written code.** Of 46 failing Claude solutions and 60
-   failing Gemini solutions, only 10 each are real writer bugs on manual review; the rest are oracle bugs
+   failing Gemini solutions, only 10 each are real writer bugs on review; the rest are oracle bugs
    or behaviour the one-sentence task never states. Strong reviewers flag 4–6 of each writer's 10 real bugs.
 5. **Prompt tricks do not help reliably.** An adversarial prompt, a "list edge cases first" prompt and 7
    role prompts (personas) from popular Claude Code agent collections gave no reviewer a clear improvement.
@@ -104,7 +107,7 @@ Cost for the 400 calls per reviewer: Gemini Flash $0.57 (billed), Claude $3.06 A
 ## Natural bugs (`natural_plus_v1`: Claude-written solutions, HumanEval+ tests)
 
 Claude Sonnet passed 163 of 164 tasks on the original HumanEval tests, so the stricter HumanEval+ tests
-are used: 7 solutions fail (labelled buggy), 156 pass. Manual review shows only **2 of the 7 are Claude
+are used: 7 solutions fail (labelled buggy), 156 pass. Review shows only **2 of the 7 are Claude
 bugs**; 3 are bugs in the HumanEval+ reference itself and 2 are arguable
 ([docs/natural_bugs_review.md](natural_bugs_review.md)).
 
@@ -115,8 +118,8 @@ bugs**; 3 are bugs in the HumanEval+ reference itself and 2 are arguable
 | Gemini 3.8 Flash | neutral | 0.6% [0–4] | 1 of 2 (exact cause named) |
 | Gemini 3.8 Flash | adversarial | 0.0% [0–2] | 1 of 2 (right region, imprecise reason) |
 | Gemini 4 Argon | neutral | 0.0% [0–2] | 0 of 2 |
-| Gemini 3.5 Flash-Lite | neutral | 13.5% [9–20] | 2 of 2 (reasons not reviewed by hand) |
-| Gemini 3.5 Flash-Lite | adversarial | 11.5% [7–18] | 2 of 2 (reasons not reviewed by hand) |
+| Gemini 3.5 Flash-Lite | neutral | 13.5% [9–20] | 2 of 2 (reasons not reviewed) |
+| Gemini 3.5 Flash-Lite | adversarial | 11.5% [7–18] | 2 of 2 (reasons not reviewed) |
 | Qwen 3.5 9B | neutral | 27.6% [21–35] | 2 of 2 (wrong reasons) |
 | Qwen 3.5 9B | adversarial | 16.0% [11–23] | 1 of 2 (wrong reason) |
 
@@ -135,7 +138,7 @@ bugs**; 3 are bugs in the HumanEval+ reference itself and 2 are arguable
 
 To get more than 2 real bugs, Claude Sonnet also solved the 377 MBPP+ tasks (one excluded: its reference
 fails its own test). 46 solutions fail the MBPP+ tests; the set holds these 46 plus 46 passing solutions
-drawn with seed 42. Manual review shows **10 of the 46 are Claude bugs**, 15 are bugs in the MBPP+
+drawn with seed 42. Review shows **10 of the 46 are Claude bugs**, 15 are bugs in the MBPP+
 reference (the test oracle), and 21 are not settled by the one-sentence task
 ([docs/natural_mbpp_review.md](natural_mbpp_review.md)).
 
@@ -172,7 +175,7 @@ failures, Flash-Lite 2–3%, the others none.
 
 The other direction of the same-model question: Gemini 3.8 Flash solved the same 377 MBPP+ tasks with the
 same writer prompt Claude got. 60 solutions fail the MBPP+ tests (Claude: 46); the set holds these 60 plus
-60 passing solutions (seed 42). Manual review: **10 of the 60 are Gemini bugs**, 16 are reference bugs,
+60 passing solutions (seed 42). Review: **10 of the 60 are Gemini bugs**, 16 are reference bugs,
 34 are not settled by the task ([docs/natural_mbpp_gemini_review.md](natural_mbpp_gemini_review.md)).
 Four of Gemini's 10 bugs fail the example assert written in the task itself; none of Claude's do.
 
@@ -189,7 +192,7 @@ Four of Gemini's 10 bugs fail the example assert written in the task itself; non
 Gemini cost: writer $0.20 for 377 tasks; reviews $0.18 (Flash), $0.26 (Argon), $0.02 (Flash-Lite) for 120
 calls each; Qwen $0 (local).
 
-The 2×2 table, neutral prompt, real bugs flagged **for the right reason** (graded by hand,
+The 2×2 table, neutral prompt, real bugs flagged **for the right reason** (graded by an AI assistant,
 [docs/right_reason_review.md](right_reason_review.md)):
 
 | reviewer \ writer | Claude Sonnet 5.5 (10 real bugs) | Gemini 3.8 Flash (10 real bugs) |
@@ -218,8 +221,8 @@ Gemini 3.5 Flash-Lite solved the same 377 MBPP+ tasks with the same writer promp
 46, Gemini Flash: 60); the set holds these 79 plus 79 passing solutions (seed 42). **24 of the 79 are writer bugs**, 15
 are reference bugs, 40 are not settled by the task ([natural_mbpp_lite_review.md](natural_mbpp_lite_review.md)). An AI
 assistant (Claude) set these classes before any reviewer ran, and later graded the reasons
-([right_reason_review.md](right_reason_review.md#gemini-flash-lite-as-writer-graded-by-an-ai)). No person did, and
-Claude is also one of the reviewers. The set is therefore reported here only: it is not in the review graph, the 22-bug
+([right_reason_review.md](right_reason_review.md#gemini-flash-lite-as-writer)). The set was added
+later and is reported here only: it is not in the review graph, the 22-bug
 table or the results page.
 
 Neutral prompt:
@@ -253,7 +256,7 @@ Cost at list price: Argon $0.91, Flash $0.26, Flash-Lite $0.03, Claude $1.08 (su
 To get past the ceiling of `samples_v1`, a mutant is kept only if it **passes the 3 original MBPP asserts**
 (one is the example the reviewer sees) **and fails the MBPP+ tests**: the bug shows only on inputs the
 example does not cover. 377 MBPP+ tasks were tried with every mutant; 67 gave one. Each is paired with the
-unmodified reference solution. Manual review: 60 of the 67 mutants break behaviour the task text fixes, 6
+unmodified reference solution. Review: 60 of the 67 mutants break behaviour the task text fixes, 6
 are arguable, 1 differs only on float overflow ([docs/samples_v2_review.md](samples_v2_review.md)).
 
 | reviewer | prompt | catch rate | localization (±1 line) | false alarm | F1 | parse fail |
@@ -328,7 +331,7 @@ docstring) and the code. Neutral prompt only.
   further behind Claude and Argon. Flash moves toward Flash-Lite.
 - **Many shared "false alarms" are real reference defects.** 129 of the 150 correct samples are flagged
   by at least one reviewer, 34 by at least 4 of the 5, and 15 by all three strong ones (Claude, Flash,
-  Argon). Checked by hand against the docstrings, 9 of those 15 are real defects in the BigCodeBench
+  Argon). Checked one by one against the docstrings, 9 of those 15 are real defects in the BigCodeBench
   reference solutions that the tests do not check (e.g. an "exclusive" bound that `randint` includes, a
   tie rule the code ignores), 5 are arguable and 1 is no defect
   ([docs/samples_v3_false_alarms.md](samples_v3_false_alarms.md)). The other 114 flagged samples were
@@ -373,7 +376,7 @@ compared verdict by verdict with `python -m reviewbench compare-runs`.
 ## Right verdict, right reason?
 
 Natural bugs have no known bug line, so a `BUG` verdict can be right for the wrong reason. Every `BUG` on
-the 12 manually confirmed Claude bugs (2 HumanEval+, 10 MBPP+) was graded by hand against the actual defect
+the 12 confirmed Claude bugs (2 HumanEval+, 10 MBPP+) was graded by an AI assistant (Claude) against the actual defect
 ([docs/right_reason_review.md](right_reason_review.md)):
 
 | reviewer | prompt | BUG on the 12 real bugs | right reason | partial | wrong reason |
@@ -387,7 +390,7 @@ the 12 manually confirmed Claude bugs (2 HumanEval+, 10 MBPP+) was graded by han
 - **Qwen's higher count of "caught" real bugs is mostly luck**: it names the actual defect in 3 of its 14
   `BUG`s. Counted by right reasons, Claude, Gemini Flash and Argon (4 each) lead.
 - The strong reviewers flag fewer real bugs, but 20 of their 23 `BUG`s give the actual defect.
-- One person's grading of 12 bugs: qualitative, not a rate with a confidence interval.
+- One AI grader, 12 bugs: qualitative, not a rate with a confidence interval.
 
 ## Two reviewers together (ensembles, no new calls)
 
@@ -402,7 +405,7 @@ section only).
 | synthetic | Flash-Lite AND Qwen (neutral) | 91% [84–95] | 24% [17–33] | 0.847 | Flash-Lite: 96%, 28%, 0.857 |
 | synthetic | Claude OR Qwen (neutral) | 100% [96–100] | 38% [29–48] | 0.840 | Claude: 100%, 10%, 0.952 |
 
-On the MBPP+ natural bugs, counted against the 10 manually confirmed Claude bugs:
+On the MBPP+ natural bugs, counted against the 10 confirmed Claude bugs:
 
 | ensemble (OR) | prompt | real Claude bugs flagged | false alarm on correct code (n=46) |
 |---|---|---|---|
@@ -504,7 +507,7 @@ code are run with Claude, Qwen and Flash-Lite.
 
 **Stage 2 on Claude's own code: natural MBPP+ bugs** (run `personas-v2-mbpp`; Claude 276 calls with
 neutral from `natural-mbpp-v1`, Qwen 368 calls with neutral re-run in the same batch). Catch rate counts all 46 test-failing solutions; "real bugs" are
-the 10 manually confirmed Claude bugs.
+the 10 confirmed Claude bugs.
 
 | Claude Sonnet 5.5 | catch rate | false alarm (n=46) | real Claude bugs flagged |
 |---|---|---|---|
@@ -517,7 +520,7 @@ the 10 manually confirmed Claude bugs.
   gain as the adversarial prompt (5 of 10) or a second reviewer. With 10 bugs this is a count, not a
   significant result (paired catch change +2 to +3, p ≥ 0.25).
 - **Counted by right reasons, the gain shrinks to at most one bug.** On all 12 confirmed Claude bugs
-  (10 MBPP+, 2 HumanEval+), graded by hand ([docs/right_reason_review.md](right_reason_review.md)):
+  (10 MBPP+, 2 HumanEval+), graded by the same assistant ([docs/right_reason_review.md](right_reason_review.md)):
   neutral gives the right reason 4 times, agency-code-reviewer 5 (of 7 flags), wshobson-security-auditor
   4 (of 5), voltagent-qa-expert 5 (of 5).
 - **On HumanEval+ (run `personas-v2-plus`, 489 calls)** Claude catches 0–1 of the 7 test-failing
@@ -613,6 +616,6 @@ the same run directory.
   and 10 more passing ones (7% to 23%, Holm p = 0.012), for one more real bug. Across the four sets, this
   persona raises Flash-Lite's false alarms every time; it makes a weak reviewer more suspicious, not more
   accurate.
-- **Right reasons, graded by hand:** with a persona Flash-Lite names 1–2 of Claude's real bugs correctly
+- **Right reasons:** with a persona Flash-Lite names 1–2 of Claude's real bugs correctly
   (neutral 1) and 1–3 of Gemini's (neutral 1). wshobson-security-auditor is the only Flash-Lite variant
   that finds the negative shift in Mbpp/239 ([docs/right_reason_review.md](right_reason_review.md)).

@@ -1,11 +1,13 @@
-# Manual review of Gemini's false alarms (samples_v1)
+# Review of Gemini's false alarms (samples_v1)
+
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
 
 **Scope:** the 16 distinct "correct" samples (HumanEval canonical solutions) that `gemini-3.8-flash`
 flagged as `BUG` in run `gemini-full-v1` (13 under `neutral_v1`, 13 under `adversarial_v1`, 10 shared).
 
-**Method:** for each claim, I wrote a concrete input and ran the canonical solution on it in an isolated
-subprocess, then compared the output with what the docstring asks for. The observed outputs below come
-from those runs. The *classification* is my judgement: it is a qualitative note, it is **not** used by any
+**Method:** for each claim, a concrete input was written and the canonical solution run on it in an isolated
+subprocess, and the output compared with what the docstring asks for. The observed outputs below come
+from those runs. The *classification* is a judgement: it is a qualitative note, it is **not** used by any
 metric, and the reported false-alarm rates stay as measured.
 
 ## Classes

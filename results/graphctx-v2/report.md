@@ -1,4 +1,4 @@
-# review-bench report
+# llm-reviewer-audit report
 
 Generated 2026-12-07 17:41 from 268 logged calls in: `graphctx-v2`
 
@@ -42,9 +42,9 @@ Two reviewers on the same samples and prompt, combined: **AND** = BUG only if bo
 
 * = significant at 0.05 after Holm adjustment (within this section).
 
-## Adjudicated view (manual, qualitative)
+## Adjudicated view (qualitative)
 
-The labels above come from the tests. Here each labelled-buggy sample is also shown with my manual class. Manual adjudication of the 67 subtle mutants in data/samples_v2.jsonl (see samples_v2_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports. `B` = reviewer said BUG, `.` = OK, `?` = parse error, blank = no call.
+The labels above come from the tests. Here each labelled-buggy sample is also shown with its reviewed class. Adjudication by an AI assistant (Claude), not a person, of the 67 subtle mutants in data/samples_v2.jsonl (see samples_v2_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports. `B` = reviewer said BUG, `.` = OK, `?` = parse error, blank = no call.
 
 - **arguable**: the docstring does not settle it
 - **visible_bug**: the mutant breaks behaviour the task sentence or its example fixes: `BUG` is right

@@ -1,4 +1,6 @@
-# Manual review of the natural bugs written by Gemini (natural_mbpp_gemini_v1)
+# Review of the natural bugs written by Gemini (natural_mbpp_gemini_v1)
+
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
 
 **Scope:** the 60 Gemini 3.8 Flash solutions (writer prompt `writer_mbpp_v1`, the same prompt Claude got)
 that fail the MBPP+ (`evalplus/mbppplus`) tests and are therefore labelled `is_buggy` in
@@ -10,7 +12,7 @@ solution was run on the MBPP+ inputs in the sandbox, the first failing input was
 sentence and its example assert (all the writer and the reviewers see), and the failure was classed.
 Failures that match a case already classed for Claude got the same class. Classes are stored in
 [natural_mbpp_gemini_v1_adjudication.json](natural_mbpp_gemini_v1_adjudication.json). This is one
-person's reading, not used by any metric.
+grader's reading, not used by any metric.
 
 ## Result
 

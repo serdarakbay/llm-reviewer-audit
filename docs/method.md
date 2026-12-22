@@ -35,8 +35,8 @@ are broken down by bug type and by prompt.
    Flash-Lite) writes solutions to
    HumanEval and MBPP+ tasks; solutions that fail the stricter HumanEval+ / MBPP+ tests become
    buggy samples, passing ones correct samples (for MBPP+, as many as there are bugs). This is the
-   realistic "review the model's code" setting. Failing solutions are reviewed by hand (Flash-Lite's by an AI
-   assistant), because a failing test is not always a bug in the solution.
+   realistic "review the model's code" setting. Failing solutions are reviewed by an AI assistant (Claude),
+   not a person, because a failing test is not always a bug in the solution.
 3. **Reviewers** see only the task description and the line-numbered code — never the tests or the bug
    type — and answer `{"verdict": "BUG"|"OK", "line": int|null, "explanation": str}`. Two main prompts:
    `neutral_v1` ("is it correct?") and `adversarial_v1` ("this code may contain a bug, try hard to find it");
@@ -148,22 +148,23 @@ a file with several bugs gets only the first one the reviewer reports.
   (API credit; see [Persona results](results.md#persona-results-role-prompts-from-popular-claude-code-agents)).
 - Small samples (92–300 per set); see the confidence intervals next to every rate.
 - "Correct" means "passes the dataset's tests" (HumanEval, MBPP+, BigCodeBench). Some reference solutions
-  disagree with their task text, so some false alarms are real findings (see the manual reviews).
+  disagree with their task text, so some false alarms are real findings (see the review documents).
 - Reviewers do not run under identical settings: thinking cannot be fully turned off for Gemini or
   Claude (each uses its lowest level, logged per call), and `claude -p` has no temperature control.
 - Natural bugs have no known bug line, so localization is not scored for them.
 - Test labels for natural bugs are noisy: of 53 failing Claude solutions (7 HumanEval+, 46 MBPP+), only
-  12 are clear Claude bugs on manual review; of 60 failing Gemini solutions, 10. MBPP tasks are one
-  sentence plus one example, so many expected behaviours are never stated. The manual classes and the
-  right-reason grades are one person's judgement.
+  12 are clear Claude bugs on review; of 60 failing Gemini solutions, 10. MBPP tasks are one
+  sentence plus one example, so many expected behaviours are never stated. The classes and the
+  right-reason grades are the judgement of an AI assistant (Claude), which is also one of the reviewers; no person has
+  checked them.
 - Real natural bugs are few (10 per writer on MBPP+, 2 on HumanEval+), so the writer × reviewer and
   right-reason findings are counts, not rates with tight intervals.
 - `samples_v3` (BigCodeBench) uses only tasks that need the standard library, numpy and pandas, and its
   canonical solutions were verified on Windows only (48 of 515 excluded here; another OS would exclude a
   different set). Its bugs are injected mutations, not model-written; only the 15 false alarms shared by
-  the three strong reviewers were checked by hand.
-- Three writers: Claude Sonnet 5.5, Gemini 3.8 Flash and the weaker Gemini 3.5 Flash-Lite. For Flash-Lite's code an AI
-  assistant (Claude, also a reviewer) set the classes and the right-reason grades, not a person. That set is not in the
+  the three strong reviewers were checked one by one, by the same assistant.
+- Three writers: Claude Sonnet 5.5, Gemini 3.8 Flash and the weaker Gemini 3.5 Flash-Lite. The Flash-Lite set
+  was added later and is not in the
   review graph, so `route`, `graph insights` and the results page do not use it.
 
 ## Project layout
@@ -180,7 +181,7 @@ reviewbench/
   report.py     report.md + plots
   figures.py    cross-run README figures (writer x reviewer, persona effect, samples_v3)
   review.py     review command: rank reviewers by benchmark F1, pick the best available
-  graph.py      graph build: data, runs and manual reviews into the Relate store, code embedding
+  graph.py      graph build: data, runs and review grades into the Relate store, code embedding
   route.py      route command and its leave-one-task-out backtest
   graphctx.py   graph context notes for prompt graphctx_v1 (incl. team-confirmed bugs)
   viz.py        route --html: the route decision as an interactive graph
@@ -200,7 +201,7 @@ reviewbench.rl  the Relate store (single file, rebuilt by `graph build`)
 relate-extension/  Relate extension package: extension.json + reviewbench.cmd (`relate run reviewbench`)
 prompts/        neutral_v1, adversarial_v1, edgecases_v1, graphctx_v1, writer_v1, writer_mbpp_v1
   personas/     7 persona system prompts (MIT, sources in each file header) + LICENSES.md
-docs/           results.md (full result tables), manual reviews (adjudication, right-reason grading), images
+docs/           results.md (full result tables), review documents (adjudication, right-reason grading), images
 config.yaml     models, prices, budgets, concurrency
 tests/          pytest
 ```

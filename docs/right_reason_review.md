@@ -1,15 +1,17 @@
 # Right verdict, right reason?
 
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
+
 Every `BUG` verdict on a real bug, with a grade for its reason. The 22 bugs of the README table are 12 in Claude's code
 ([Cases](#cases)) and 10 in Gemini Flash's code ([Gemini as writer](#gemini-as-writer-writer--reviewer-matrix)). The 24 bugs in
-Flash-Lite's code were [graded by an AI](#gemini-flash-lite-as-writer-graded-by-an-ai) and are kept apart.
+Flash-Lite's code ([Flash-Lite as writer](#gemini-flash-lite-as-writer)) were added later and are kept apart.
 
-**Scope of the first part:** the 12 natural bugs that manual review confirmed as Claude's mistakes: 2 in `natural_plus_v1`
+**Scope of the first part:** the 12 natural bugs that review confirmed as Claude's mistakes: 2 in `natural_plus_v1`
 (HumanEval+) and 10 in `natural_mbpp_v1` (MBPP+); see [natural_bugs_review.md](natural_bugs_review.md) and
 [natural_mbpp_review.md](natural_mbpp_review.md). Natural bugs have no known bug line, so localization
-cannot tell a real catch from a lucky `BUG`. Here every `BUG` verdict on these 12 samples is read by hand.
+cannot tell a real catch from a lucky `BUG`. Here every `BUG` verdict on these 12 samples is read.
 
-**Method:** for each `BUG`, I compared the reviewer's explanation with the defect found by running the code
+**Method:** for each `BUG`, the reviewer's explanation was compared with the defect found by running the code
 on the failing MBPP+/HumanEval+ input. Classes:
 
 - **right**: names the actual defect (the mechanism or a failing input that shows it).
@@ -17,7 +19,7 @@ on the failing MBPP+/HumanEval+ input. Classes:
 - **wrong**: describes a problem that is not there or not the failing behaviour, or the explanation itself
   concludes the code is correct.
 
-This is one person's reading, not a metric; no number in the main tables depends on it.
+This is one grader's reading, not a metric; no number in the main tables depends on it.
 
 ## Result
 
@@ -160,12 +162,11 @@ except Mbpp/244, which all three flag with an explanation that concludes the cod
 agency-code-reviewer 8 flags (7 right: 99, 124, 239, 260, 261, 765, 769), wshobson-security-auditor 8 (7
 right, the same set), voltagent-qa-expert 7 (6 right: without 261).
 
-## Gemini Flash-Lite as writer (graded by an AI)
+## Gemini Flash-Lite as writer
 
 The 24 real bugs in Gemini 3.5 Flash-Lite's MBPP+ solutions ([natural_mbpp_lite_review.md](natural_mbpp_lite_review.md)),
-run `natural-mbpp-lite-v1`, neutral prompt. **An AI assistant (Claude) gave these grades, not a person**, with the
-classes above. Claude is also one of the reviewers, and the grader could see which reviewer wrote each answer, so
-these grades are weaker evidence than an independent reading. They are kept apart from the 22 bugs above.
+run `natural-mbpp-lite-v1`, neutral prompt. Same grader and classes as
+above. The grader could see which reviewer wrote each answer.
 `tests/test_lite_grades.py` checks that every grade belongs to a logged `BUG` and that the totals add up.
 
 | reviewer | BUG on the 24 real bugs | right | partial | wrong | right, of the 10 bugs that fail the example | right, of the other 14 |

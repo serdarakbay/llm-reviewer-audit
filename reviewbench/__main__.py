@@ -16,7 +16,7 @@ console = Console()
 
 @app.callback()
 def main() -> None:
-    """review-bench: measure how well LLMs review LLM-written code."""
+    """llm-reviewer-audit: measure how well LLMs review LLM-written code."""
 
 
 @app.command("build-dataset")
@@ -206,7 +206,7 @@ def report(
     run_dirs: list[Path] = typer.Argument(..., help="One or more results/<run_id> directories."),
     out: Path = typer.Option(None, help="Output dir for report.md + plots "
                                         "(default: the run dir, or results/report for several)."),
-    adjudication: Path = typer.Option(None, help="JSON sample_id -> manual class; adds an adjudicated view."),
+    adjudication: Path = typer.Option(None, help="JSON sample_id -> reviewed class; adds an adjudicated view."),
 ) -> None:
     """Metrics with Wilson 95% CI in the terminal; report.md, plots and McNemar comparisons on disk."""
     from reviewbench.report import load_calls, write_report
@@ -283,7 +283,7 @@ def mutant_sheet(
     dataset: Path = typer.Option(None, help="Samples JSONL (default: dataset_v2.output)."),
     out: Path = typer.Option(None, help="Markdown output (default: docs/<dataset name>_sheet.md)."),
 ) -> None:
-    """Manual-review sheet for MBPP+ mutants: task, diff, first failing MBPP+ input (expected vs got)."""
+    """Review sheet for MBPP+ mutants: task, diff, first failing MBPP+ input (expected vs got)."""
     import difflib
     from concurrent.futures import ThreadPoolExecutor
 
@@ -879,7 +879,7 @@ def route_backtest(
     prior_weights: str = typer.Option("0", help="Comma-separated shrinkage weights (pseudo calls at global rates)."),
     baseline: str = typer.Option(None, help="Compare with this fixed reviewer/prompt, e.g. gemini-argon/neutral, "
                                  "instead of the global pick."),
-    adjudicated: bool = typer.Option(False, "--adjudicated", help="Use the manual classes instead of the test labels: "
+    adjudicated: bool = typer.Option(False, "--adjudicated", help="Use the reviewed classes instead of the test labels: "
                                      "reference_bug = correct code; arguable and out_of_spec left out."),
     store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
 ) -> None:

@@ -1,6 +1,6 @@
-# review-bench
+# llm-reviewer-audit
 
-[![tests](https://github.com/serdarakbay/review-bench/actions/workflows/tests.yml/badge.svg)](https://github.com/serdarakbay/review-bench/actions/workflows/tests.yml)
+[![tests](https://github.com/serdarakbay/llm-reviewer-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/serdarakbay/llm-reviewer-audit/actions/workflows/tests.yml)
 
 **When an LLM reviewer says "BUG", does it know what the bug is?**
 
@@ -9,8 +9,8 @@ opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code 
 
 ## Main finding: from weaker reviewers, a right verdict is often a lucky one
 
-On 22 real bugs in model-written code, each confirmed by hand, every `BUG` answer was read and graded by hand: does it name
-the actual defect?
+On 22 real bugs in model-written code, every `BUG` answer was graded: does it name the actual defect? An AI assistant
+(Claude) confirmed the bugs by running the code and graded the answers. No person has checked the grades yet.
 
 | reviewer (neutral prompt) | said `BUG` | right reason | partly right | wrong reason |
 |---|---|---|---|---|
@@ -34,14 +34,15 @@ number, and Qwen says it should check the *first* character: both "caught" the b
 The page with every bug, its code and every answer: [site/index.html](site/index.html) (download it and open it in a browser).
 
 **Limits of this finding:** 22 bugs is a small number, and the reviewers judged the same bugs, so the 27 + 27 verdicts
-are not independent. One person did the grading. The strong / weak grouping was made after seeing the results. Read it
+are not independent. The grader, Claude, is also the reviewer with the most right reasons, and LLM judges can favour their
+own model family. A blind form for a human check is ready (`graph grade-sheet`). The strong / weak grouping was made after seeing the results. Read it
 as counts, not as rates that hold in general. Every grade is in
 [docs/right_reason_review.md](docs/right_reason_review.md); `python -m reviewbench graph query right_reason` prints
 the table.
 
 **Second set, weaker writer, same pattern.** On 24 real bugs written by Flash-Lite, Claude, Flash and Argon gave the right
-reason in 56 of 57 `BUG` verdicts, Flash-Lite and Qwen in 5 of 22. These bugs are easier, and an AI (Claude, also one of the
-reviewers) did the grading, not a person, so they are [counted separately](docs/results.md#a-weaker-writer-gemini-flash-lite-natural_mbpp_lite_v1).
+reason in 56 of 57 `BUG` verdicts, Flash-Lite and Qwen in 5 of 22. The grader is the same. These bugs are easier and were added
+later, so they are [counted separately](docs/results.md#a-weaker-writer-gemini-flash-lite-natural_mbpp_lite_v1).
 
 ## Related work
 
@@ -59,7 +60,7 @@ with every answer and grade published.
 ## Other findings
 
 1. **A failing test is not always a bug.** Of 106 model-written MBPP+ solutions that fail their tests, only 20 are real
-   bugs on manual review (the other 2 of the 22 come from HumanEval+). In the others the test itself is wrong or checks something the task never states.
+   bugs on review (the other 2 of the 22 come from HumanEval+). In the others the test itself is wrong or checks something the task never states.
 2. **On injected bugs, false alarms separate the reviewers, not catches.** Strong reviewers catch 91–100% of injected bugs on every set,
    but flag 10–45% of the correct code. Some of those flags are real defects in the reference solutions.
 3. **No same-model effect detected.** Claude and Gemini Flash were not visibly worse or better on their own code, but
@@ -89,7 +90,8 @@ Confidence intervals, significance tests and every table: [docs/results.md](docs
 
 1. **Injected bugs:** one small change (e.g. `<` to `<=`) is spliced into a correct solution, and kept only if the tests
    then fail. The buggy and the correct version differ only on that line.
-2. **Real bugs:** Claude and Gemini Flash solve benchmark tasks; solutions that fail the tests are checked by hand.
+2. **Real bugs:** Claude and Gemini Flash solve benchmark tasks; an AI assistant (Claude) checks why a solution
+   fails its tests.
 3. **Review:** the reviewer sees only the task and the numbered code, never the tests, and answers
    `{"verdict": "BUG"|"OK", "line": ..., "explanation": ...}`. An unreadable answer counts as `PARSE_ERROR`, not `OK`.
 4. **Scoring:** Wilson 95% intervals on every rate; reviewers are compared on the same samples with an exact McNemar
@@ -133,13 +135,14 @@ works as a pre-commit hook. The review graph, `route`, `search` and the MCP serv
 - "Correct" means "passes the tests". Some reference solutions are wrong, so some false alarms are real findings.
 - Few prompts were tested, and results can depend on their wording. Not every reviewer ran every prompt.
 - Reviewers do not run under identical settings (thinking level, temperature).
-- Three writer models. On the first two the classes and grades are one person's judgement, on the third an AI's.
+- Three writer models. Which failures are real bugs, and which reasons are right, was judged by an AI (Claude), not a person.
 
 Full list: [docs/method.md](docs/method.md#known-limitations).
 
 ## Credits and license
 
-Claude Code (Anthropic) was used as a coding assistant. The project began with a [2-minute demo video](https://youtu.be/s-okHGpPD0M)
+Claude Code (Anthropic) was used as a coding assistant. The project was called review-bench until December
+2026; the Python package is still `reviewbench`. It began with a [2-minute demo video](https://youtu.be/s-okHGpPD0M)
 and a [Devpost entry](https://devpost.com/software/review-bench) about the graph layer; where they claim that `route`
 halves the cost, this README replaces them.
 

@@ -12,7 +12,7 @@ what went wrong in similar code before.
 
 **Use case.** Coding agents and developers ask a second LLM to review code, but it is often unclear which
 reviewer to trust for which kind of code. A cheap model raises false alarms on correct code; a strong one costs more
-(Gemini Flash-Lite $0.0003 per review here, Claude Sonnet $0.007–0.011). review-bench measured that (the
+(Gemini Flash-Lite $0.0003 per review here, Claude Sonnet $0.007–0.011). This project measured that (the
 benchmark), and the graph turns those measurements into a decision for code the benchmark never saw
 ([no better than always using one good reviewer](#route-which-reviewer-for-this-code) in the backtest):
 `route` picks a reviewer + prompt, `review-diff` reviews each function a git change touches with its own pick,
@@ -78,7 +78,7 @@ What the graph models:
 
 - `sample_id` is unique only inside one dataset (Claude and Gemini both wrote `Mbpp/6`), so a Sample is
   keyed by `dataset:sample_id`.
-- `right_reason` comes from the manual grading in `docs/right_reason_review.md` (right / partial / wrong),
+- `right_reason` comes from the grading in `docs/right_reason_review.md` (right / partial / wrong),
   parsed from its tables; a grade that does not land on a `BUG` call stops the build.
 - `embedding` is a structural code vector with no model and no key: AST node types, identifiers and
   parent>child node pairs, feature-hashed into 256 dimensions (vector index `sample_embedding`).
@@ -317,7 +317,7 @@ python -m reviewbench search "mutable OR default" --json
 ```
 
 A fulltext index on the explanations of the 15,283 reviewer calls, joined in the same Cypher query to who said
-it, about which code, which injected bug, and whether the verdict was right. Right means: by the manual
+it, about which code, which injected bug, and whether the verdict was right. Right means: by the
 adjudication where there is one (on the natural-bug sets a failing test is often a wrong reference, so `OK` is
 right; arguable samples are counted as unjudged), else by whether the sample is buggy. The first table answers
 "when a reviewer says this, how often is it right?": for "off by one", Claude was right on all 13 matches, Gemini
@@ -337,7 +337,7 @@ page (no script, light and dark mode; download and open it, GitHub shows HTML as
 ![Graph insights page: real bugs x reviewers](img/graph_insights.jpg)
 
 
-- **Real bugs no reviewer names.** Of the 22 real writer bugs (manual adjudication), 8 were named for the right
+- **Real bugs no reviewer names.** Of the 22 real writer bugs (as adjudicated by an AI assistant), 8 were named for the right
   reason by none of the 5 reviewers, and 5 by exactly one; the local Qwen is the only one for 3 of those 5,
   although it raises the most false alarms of all five.
 - **Writer × reviewer** on the same MBPP+ tasks, reproducing the same-model counts of the [results](results.md) from the graph.

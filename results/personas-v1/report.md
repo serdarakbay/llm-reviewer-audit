@@ -1,4 +1,4 @@
-# review-bench report
+# llm-reviewer-audit report
 
 Generated 2026-11-25 13:42 from 1600 logged calls in: `personas-v1`
 

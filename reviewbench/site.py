@@ -7,7 +7,7 @@ from html import escape
 from reviewbench.graph import SECTIONS, WRITER_DATASET
 from reviewbench.insights import NEUTRAL, WRITER_BUGS
 
-REPO = "https://github.com/serdarakbay/review-bench"
+REPO = "https://github.com/serdarakbay/llm-reviewer-audit"
 REVIEWERS = {"claude": "Claude Sonnet 5.5", "gemini-argon": "Gemini 4 Argon", "gemini": "Gemini 3.8 Flash",
              "ollama": "Qwen 3.5 9B (local)", "gemini-lite": "Gemini 3.5 Flash-Lite"}
 GRADES = {"right": "right reason", "partial": "partly right", "wrong": "wrong reason", "missed": "did not flag it"}
@@ -134,7 +134,7 @@ def page(db, right_reason_text: str) -> str:
     key = "".join(f"<span>{_mark(g)}{label}</span>" for g, label in GRADES.items())
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>review-bench: does the reviewer know what the bug is?</title>
+<title>llm-reviewer-audit: does the reviewer know what the bug is?</title>
 <meta name="description" content="Five LLM reviewers, {n} real bugs in model-written code: how often BUG comes with the right reason.">
 <style>{STYLE}</style></head><body><main>
 <h1>When an LLM reviewer says &ldquo;BUG&rdquo;, does it know what the bug is?</h1>
@@ -145,7 +145,7 @@ def page(db, right_reason_text: str) -> str:
 <p class="ui key">{key}</p>
 <p>{nobody} of the {n} bugs were named for the right reason by no reviewer.</p>
 <p class="dim">Read these as counts, not general rates: {n} bugs is a small number, all reviewers judged the same bugs, and
-one grader read the answers. Only bugs are shown here; the reviewers also flag correct code
+the grader was an AI (Claude), which is also one of the five reviewers; no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
 (<a href="{REPO}/blob/master/docs/results.md">false alarms and all tables</a>).</p>
 <h2>Three cases</h2>
 {"".join(cases)}
@@ -154,7 +154,7 @@ one grader read the answers. Only bugs are shown here; the reviewers also flag c
 order of the table above.</p>
 {"".join(listing)}
 <h2>How it was measured</h2>
-<p>Two models each solved the same coding tasks. Solutions that failed the tests were read one by one, because a failing
+<p>Two models each solved the same coding tasks. An AI assistant (Claude) read the solutions that failed the tests one by one, because a failing
 test is often the test&rsquo;s own mistake; only real bugs were kept. The reviewers saw the task and the code, never the
 tests or the label.</p>
 <p><a href="{REPO}">Code, data and every logged call</a> &middot;

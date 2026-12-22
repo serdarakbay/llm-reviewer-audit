@@ -160,7 +160,7 @@ def _summary(t: dict, picks: int, differ: int) -> dict:
 def _benchmark_only(query: str, adjudicated: bool = False) -> str:
     """The query without feedback tasks (feedback.py), so the backtest reproduces the published numbers.
 
-    `adjudicated`: use the manual classes instead of the test label where there is one: a `reference_bug` sample is
+    `adjudicated`: use the reviewed classes instead of the test label where there is one: a `reference_bug` sample is
     correct code (the test is wrong), `arguable` and `out_of_spec` samples are left out."""
     where = "t.benchmark <> 'local'"
     if adjudicated:
@@ -266,7 +266,7 @@ def backtest(db, settings: list[tuple[int, float]], f1_tolerance: float = 0.02, 
     exact McNemar p-values (catch on buggy, false alarm on correct samples), Holm-adjusted over all settings.
 
     `baseline`: compare with this fixed candidate ("reviewer/prompt") instead of the global pick. `adjudicated`:
-    score and pick on the manual classes instead of the test labels (see _benchmark_only)."""
+    score and pick on the reviewed classes instead of the test labels (see _benchmark_only)."""
     by_task: dict[str, dict[str, dict]] = {}
     for r in db.execute(_benchmark_only(TASK_COUNTS, adjudicated)):
         by_task.setdefault(r["task"], {})[f"{r['reviewer']}/{r['prompt']}"] = r

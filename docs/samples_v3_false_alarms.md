@@ -1,8 +1,10 @@
 # samples_v3: correct samples flagged by all three strong reviewers
 
+**Who judged:** an AI assistant (Claude), not a person. Claude is also one of the reviewers under test.
+
 These 15 of the 150 correct samples in `samples_v3` (BigCodeBench canonical solutions that pass their
 tests) got a `BUG` verdict from Claude Sonnet 5.5, Gemini 3.8 Flash and Gemini 4 Argon (neutral prompt,
-run `samples-v3`; 847 joined the list once Argon's last 33 calls were run). Each one was checked by hand against its docstring, the only specification the
+run `samples-v3`; 847 joined the list once Argon's last 33 calls were run). Each one was checked against its docstring, the only specification the
 reviewer sees. Doubtful claims were checked by running the code (e.g. the regex in 818, the default
 pattern in 777, the exception type in 1091).
 
@@ -35,4 +37,4 @@ all three strong reviewers are real defects in the BigCodeBench reference soluti
 bugs every strong reviewer names a real defect (847: Flash does not). The remaining 114 correct samples flagged by at least one
 reviewer were not reviewed.
 
-One person's judgement; the docstring is the only specification used.
+One grader's judgement; the docstring is the only specification used.

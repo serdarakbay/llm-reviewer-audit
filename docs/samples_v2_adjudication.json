@@ -1,5 +1,5 @@
 {
-  "_note": "Manual adjudication of the 67 subtle mutants in data/samples_v2.jsonl (see samples_v2_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports.",
+  "_note": "Adjudication by an AI assistant (Claude), not a person, of the 67 subtle mutants in data/samples_v2.jsonl (see samples_v2_review.md). Judgement, not ground truth; used only for the separate 'adjudicated view' in reports.",
   "Mbpp/751#off_by_one": "visible_bug",
   "Mbpp/166#wrong_return": "visible_bug",
   "Mbpp/137#remove_branch": "arguable",
