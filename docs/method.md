@@ -162,6 +162,7 @@ reviewbench/
   search.py     search: fulltext over reviewer explanations, joined to the graph
   relate_ext.py `relate run reviewbench`: graph build through Relate's extension mount (MCP client)
   insights.py   graph insights: real-bug blind spots, writer x reviewer, catch per bug type
+  site.py       graph site: the results page site/index.html, every number from the store
   queries.py    graph query: saved Cypher files in queries/, or raw Cypher, read-only
   mcp_server.py MCP server: recommend_reviewer, similar_bugs, search_reviews, review_code
 examples/       max_gap.py: an off-by-one example for route

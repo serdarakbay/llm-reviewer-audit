@@ -514,6 +514,27 @@ def graph_insights(
     console.print(f"[dim]wrote {out}[/]")
 
 
+@graph_app.command("site")
+def graph_site(
+    out: Path = typer.Option(ROOT / "site" / "index.html", help="HTML page to write."),
+    store: Path = typer.Option(ROOT / "reviewbench.rl", help="Relate store from `graph build`."),
+) -> None:
+    """The results page: the finding, three worked cases and every real bug with each reviewer's answer."""
+    import relate
+
+    from reviewbench.graph import RIGHT_REASON_DOC
+    from reviewbench.site import page
+
+    db = relate.connect(str(store), read_only=True)
+    try:
+        text = page(db, (ROOT / RIGHT_REASON_DOC).read_text(encoding="utf-8"))
+    finally:
+        db.close()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8", newline="\n")
+    console.print(f"wrote {out}")
+
+
 @graph_app.command("query")
 def graph_query(
     query: str | None = typer.Argument(None, help="A name from queries/ (run without it to list them) or raw Cypher."),
