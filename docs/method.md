@@ -95,6 +95,31 @@ python -m reviewbench compare-runs results/samples-v2 results/samples-v2-repeat 
 
 Re-running `run` with the same `--run-id` continues where it stopped.
 
+### Measuring your own model
+
+A model added in the `ui` page works in every command. You can also add it under `reviewers:` in
+`config.yaml`:
+
+```yaml
+  my-model:
+    adapter: openai                     # or ollama, gemini
+    url: https://api.openai.com/v1
+    model: <model id>
+    api_key_env: OPENAI_API_KEY         # the variable in .env; leave out for a local server
+    usd_per_mtok_input: 0               # set both prices to log the cost and to make max_cost_usd work
+    usd_per_mtok_output: 0
+    max_cost_usd: 1.0
+```
+
+```powershell
+python -m reviewbench run --reviewers my-model --prompts neutral_v1 --limit 5 --run-id my-run   # 5 calls first
+python -m reviewbench run --reviewers my-model --prompts neutral_v1 --run-id my-run             # then all 200
+python -m reviewbench report results\my-run
+```
+
+This gives catch rate, localization, false alarms and cost. Whether the *reason* is right still has to be judged by
+hand.
+
 ### Reviewing your own code
 
 ```powershell
@@ -165,6 +190,7 @@ reviewbench/
   relate_ext.py `relate run reviewbench`: graph build through Relate's extension mount (MCP client)
   insights.py   graph insights: real-bug blind spots, writer x reviewer, catch per bug type
   site.py       graph site: the results page site/index.html, every number from the store
+  second_grader.py  graph grade-sheet / grade-agreement: blind second grading of the reasons, Cohen's kappa
   ui.py, ui.html  ui: compare reviewers on one piece of code in the browser (127.0.0.1 only)
   queries.py    graph query: saved Cypher files in queries/, or raw Cypher, read-only
   mcp_server.py MCP server: recommend_reviewer, similar_bugs, search_reviews, review_code

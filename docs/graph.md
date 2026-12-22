@@ -238,8 +238,8 @@ Exact McNemar on the same samples (`graphctx` only / `neutral` only), Holm-adjus
 
 No difference is significant. Both reviewers raise fewer false alarms with the graph note; Flash-Lite also
 misses more bugs, so its F1 does not move (the note makes it more cautious, it does not make it better).
-Flash-Lite's drop in false alarms is not run-to-run noise: its earlier `neutral_v1` run on the same samples
-(`samples-v2`) flagged 44.8%. Claude's localization gain (7 vs 1 samples with the line found only by one
+An earlier `neutral_v1` run of Flash-Lite on the same samples (`samples-v2`) flagged a similar 44.8%, but its drop in
+false alarms is not significant. Claude's localization gain (7 vs 1 samples with the line found only by one
 prompt, p = 0.07 unadjusted) is within its run-to-run spread (93.4% in `samples-v2`). The note costs about
 230 more input tokens per call. Gemini Flash and Argon were not run (credit).
 

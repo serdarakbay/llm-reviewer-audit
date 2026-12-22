@@ -7,7 +7,7 @@
 Many tools ask a second LLM to review code that a first LLM wrote. This project measures how good that second
 opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code samples, 17,547 logged calls.
 
-## Main finding: a right verdict is often a lucky one
+## Main finding: from weaker reviewers, a right verdict is often a lucky one
 
 On 22 real bugs in model-written code, each confirmed by hand, every `BUG` answer was read and graded by hand: does it name
 the actual defect?
@@ -29,32 +29,38 @@ the actual defect?
 Claude, Flash and Argon name the wrong index. Flash-Lite says the code should read the whole rotated string as a
 number, and Qwen says it should check the *first* character: both "caught" the bug without understanding it.
 
+![results page: each reviewer's answers on the 22 bugs](docs/img/results_page.png)
+
+The page with every bug, its code and every answer: [site/index.html](site/index.html) (download it and open it in a browser).
+
 **Limits of this finding:** 22 bugs is a small number, and the reviewers judged the same bugs, so the 27 + 27 verdicts
 are not independent. One person did the grading. The strong / weak grouping was made after seeing the results. Read it
 as counts, not as rates that hold in general. Every grade is in
 [docs/right_reason_review.md](docs/right_reason_review.md); `python -m reviewbench graph query right_reason` prints
 the table.
 
-**Second set, weaker writer, same pattern.** Gemini Flash-Lite wrote the same tasks and made 24 real bugs. Here an AI
-assistant (Claude, also one of the reviewers) classed the bugs and graded the answers, not a person, so this is weaker
-evidence and is counted separately:
+**Second set, weaker writer, same pattern.** On 24 real bugs written by Flash-Lite, Claude, Flash and Argon gave the right
+reason in 56 of 57 `BUG` verdicts, Flash-Lite and Qwen in 5 of 22. These bugs are easier, and an AI (Claude, also one of the
+reviewers) did the grading, not a person, so they are [counted separately](docs/results.md#a-weaker-writer-gemini-flash-lite-natural_mbpp_lite_v1).
 
-| reviewer (neutral prompt) | said `BUG` | right reason | partly right | wrong reason |
-|---|---|---|---|---|
-| Gemini 4 Argon | 21 of 24 | **21** | 0 | 0 |
-| Claude Sonnet 5.5 | 18 of 24 | **18** | 0 | 0 |
-| Gemini 3.8 Flash | 18 of 24 | **17** | 0 | 1 |
-| Qwen 3.5 9B (local) | 16 of 24 | **3** | 6 | 7 |
-| Gemini 3.5 Flash-Lite (wrote the code) | 6 of 24 | **2** | 2 | 2 |
+## Related work
 
-These bugs are easier: 10 of the 24 break the example given in the task, and Claude, Flash and Argon named all 10.
-Qwen named 1 of them. [All tables](docs/results.md#a-weaker-writer-gemini-flash-lite-natural_mbpp_lite_v1).
+That a correct verdict can rest on a wrong reason is known. This project is a small check of it on model-written Python,
+with every answer and grade published.
+
+- [SecLLMHolmes, 2023](https://arxiv.org/abs/2312.12575): eight LLMs asked about security bugs often gave incorrect or
+  unfaithful reasoning.
+- [DREA, 2026](https://arxiv.org/abs/2607.13439): 26–55% of the correct vulnerability reports rest on a flawed rationale.
+- [RTLReviewBench, 2026](https://arxiv.org/abs/2611.21678): LLM reviewers of Verilog often reject correct code, and some of
+  their correct "buggy" verdicts rest on false claims.
+- [Are LLMs Reliable Code Reviewers?, 2026](https://arxiv.org/abs/2603.00539): LLMs often call correct code wrong, and asking for
+  explanations can make it worse.
 
 ## Other findings
 
 1. **A failing test is not always a bug.** Of 106 model-written MBPP+ solutions that fail their tests, only 20 are real
-   bugs on manual review. In the others the test itself is wrong or checks something the task never states.
-2. **False alarms separate the reviewers, not catches.** Strong reviewers catch 91–100% of injected bugs on every set,
+   bugs on manual review (the other 2 of the 22 come from HumanEval+). In the others the test itself is wrong or checks something the task never states.
+2. **On injected bugs, false alarms separate the reviewers, not catches.** Strong reviewers catch 91–100% of injected bugs on every set,
    but flag 10–45% of the correct code. Some of those flags are real defects in the reference solutions.
 3. **No same-model effect detected.** Claude and Gemini Flash were not visibly worse or better on their own code, but
    10 real bugs per writer cannot rule an effect out.
@@ -93,7 +99,7 @@ Details, all commands and the project layout: [docs/method.md](docs/method.md).
 
 ## Try it
 
-Windows PowerShell, Python 3.11+. The first commands need no API key:
+Windows PowerShell, Python 3.11+. The install takes a few minutes. These commands need no API key:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -101,7 +107,7 @@ py -3.11 -m venv .venv
 pip install -r requirements.txt
 python -m pytest -q
 python -m reviewbench graph query right_reason     # the main table, from the published data
-python -m reviewbench report results\samples-v2    # rebuild a result table from the logged calls
+python -m reviewbench report results\samples-v2 --out results\smoke-report   # rebuild a result table from the logged calls
 ```
 
 **Compare models in the browser.** `ui` opens a page on your own computer: paste code, or load one of the 22 real bugs,
@@ -114,28 +120,7 @@ python -m reviewbench ui
 "Add your own model" takes any service or local server with an OpenAI-compatible API. Keys stay in `.env` on your
 computer: the page asks only for the variable's name, and each key is sent only to that model's provider.
 
-**Measure your own model.** A model added in the page works in every command. You can also add it under `reviewers:` in
-`config.yaml`:
-
-```yaml
-  my-model:
-    adapter: openai                     # or ollama, gemini
-    url: https://api.openai.com/v1
-    model: <model id>
-    api_key_env: OPENAI_API_KEY         # the variable in .env; leave out for a local server
-    usd_per_mtok_input: 0               # set both prices to log the cost and to make max_cost_usd work
-    usd_per_mtok_output: 0
-    max_cost_usd: 1.0
-```
-
-```powershell
-python -m reviewbench run --reviewers my-model --prompts neutral_v1 --limit 5 --run-id my-run   # 5 calls first
-python -m reviewbench run --reviewers my-model --prompts neutral_v1 --run-id my-run             # then all 200
-python -m reviewbench report results\my-run
-```
-
-This gives catch rate, localization, false alarms and cost. Whether the *reason* is right still has to be judged by
-hand.
+**Measure your own model** on the benchmark: [docs/method.md](docs/method.md#measuring-your-own-model).
 
 **Review a git change.** `review-diff` reviews each changed function and exits 1 on a bug or if a review failed, so it
 works as a pre-commit hook. The review graph, `route`, `search` and the MCP server are in

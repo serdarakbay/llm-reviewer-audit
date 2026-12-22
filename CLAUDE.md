@@ -1,11 +1,9 @@
 # CLAUDE.md — review-bench
 
-For hackathon work, read HACKATHON.md first; check dates and rules on the relevant Devpost page.
-
 ## What this project is
 A benchmark that measures **how well LLMs review code written by another (or the same) LLM**.
-Many "second opinion" tools exist (crossreview, consult-llm, codex-skill, second-opinion). None of them
-measures whether the second opinion is actually better. This project does.
+Many "second opinion" tools exist (crossreview, consult-llm, codex-skill, second-opinion). This project measures
+whether the second opinion is actually better.
 
 For each reviewer we measure:
 - **Catch rate (recall):** % of buggy samples the reviewer flags as buggy.
@@ -41,7 +39,7 @@ class Reviewer(Protocol):
 |---|---|---|
 | `claude` | `claude -p` CLI (user's subscription) via subprocess, calling `claude.exe` directly (the npm `.cmd` shim mangles quoted args). Isolated: no setting sources, no tools, no MCP, empty temp cwd, minimal system prompt, prompt on stdin. Anthropic SDK fallback: not implemented yet | subscription |
 | `gemini` | `google-genai` SDK. Free tier is 20 requests/day, so the project uses the paid tier with prepaid credits; `max_cost_usd` in config caps spend per run directory | `GEMINI_API_KEY` |
-| `ollama` | HTTP `http://localhost:11434/api/chat`, model `qwen3.5:9b` (already installed on the user's PC). Qwen3.5 has a thinking mode: send `"think": false` in the request and strip any `<think>...</think>` block before JSON parsing. Log thinking on/off in the call record | none, local |
+| `ollama` | HTTP `http://localhost:11434/api/chat`, model `qwen3.5:9b`. Qwen3.5 has a thinking mode: send `"think": false` in the request and strip any `<think>...</think>` block before JSON parsing. Log thinking on/off in the call record | none, local |
 | `gemini-lite`, `gemini-argon` | same Gemini adapter (`adapter: gemini` in config), models `gemini-3.5-flash-lite` and `gemini-4-argon`; Argon (credit; $4/$20 per 1M tokens, earlier runs logged at the half-price intro rate) runs neutral on every set, adversarial and two personas on `samples_v2` only | `GEMINI_API_KEY` |
 | `codex` | `codex exec` CLI via subprocess (user's ChatGPT sign-in). Skipped: not installed (checked week 2) | ChatGPT login |
 

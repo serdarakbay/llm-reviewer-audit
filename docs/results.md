@@ -10,7 +10,7 @@ personas `personas-v1`, `personas-v2-synth`, `personas-v2-mbpp`, `personas-v2-pl
 `graphctx-v2` and `graphctx-lite-v2`, reported in the [graph.md](graph.md#graph-context-in-the-prompt-graphctx_v1)). 396 calls failed at the
 Gemini API spending cap and are excluded from every rate; 6 more
 failed in `natural-mbpp-lite-v1` (an expired login, a dropped connection) and were repeated. Brackets are Wilson 95% CIs. Significance = exact McNemar on the same samples, Holm-adjusted
-across the 40 comparisons in each report (adding reviewers adds comparisons, so the adjustment gets
+across all comparisons in the report (20 to 68, depending on the run; adding reviewers adds comparisons, so the adjustment gets
 stricter). Gemini 4 Argon ran with the neutral prompt only on the `samples_v1` and natural sets, to fit
 the API credit; on `samples_v2` it ran both prompts. Every call (verdict, raw response, tokens, cost) is
 in `results/<run>/calls.jsonl` and every dataset in `data/`, so the tables can be rebuilt without new API
@@ -35,14 +35,15 @@ calls: `python -m reviewbench report <run dirs...>`.
    or behaviour the one-sentence task never states. Strong reviewers flag 4–6 of each writer's 10 real bugs.
 5. **Prompt tricks do not help reliably.** An adversarial prompt, a "list edge cases first" prompt and 7
    role prompts (personas) from popular Claude Code agent collections gave no reviewer a clear improvement.
-   The one significant gain in catches (Claude with a QA persona on Gemini's code, by test labels) also flagged
-   more code that is not buggy; on the real bugs it was 6 right reasons instead of 5 of 10. And The Agency's code reviewer makes Flash-Lite flag more correct code on all four sets
+   The significant gains in catches by test labels (Claude with a QA persona on Gemini's code, Flash-Lite with The
+   Agency's code reviewer on both MBPP+ sets) came with more flags on code that is not buggy; on the real bugs they
+   added 1 or 2 flags of 10. The Agency's code reviewer makes Flash-Lite flag more correct code on all four sets
    where it was tested (significant on two).
 6. **Two reviewers are not significantly better than the better one**, and verdicts are not fully
    repeatable (3–10% flip between identical runs), so differences of a few samples are noise.
-7. **Cost:** Gemini Flash costs $0.0014–0.0022 per review here, Argon $0.0055 at today's price on the
-   longer BigCodeBench code, Claude $0.007–0.011 at API list price; Flash-Lite is 4–7× cheaper than Flash
-   but raises more false alarms on every set (28–55% vs Flash's 13–45% on the synthetic sets).
+7. **Cost:** Gemini Flash costs $0.0012–0.0022 per review here, Argon $0.0055 at today's price on the
+   longer BigCodeBench code, Claude $0.007–0.011 at API list price; Flash-Lite is 4–8× cheaper than Flash
+   but raises more false alarms on every set except its own code, where both raise 2 of 79 (28–55% vs Flash's 13–45% on the synthetic sets).
 
 ## Results at a glance
 
@@ -264,11 +265,11 @@ are arguable, 1 differs only on float overflow ([docs/samples_v2_review.md](samp
 | Gemini 4 Argon | neutral | 94% [86–98] | 97% [89–99] | 18% [11–29] | 0.887 | 0% |
 | Gemini 4 Argon | adversarial | 97% [90–99] | 97% [89–99] | 18% [11–29] | 0.903 | 0% |
 | Gemini 3.5 Flash-Lite | neutral | 90% [80–95] | 87% [76–93] | 45% [33–57] | 0.764 | 0.7% |
-| Gemini 3.5 Flash-Lite | adversarial | 94% [86–98] | 91% [81–96] | 43% [32–55] | 0.792 | 0% |
+| Gemini 3.5 Flash-Lite | adversarial | 94% [86–98] | 90% [81–96] | 43% [32–55] | 0.792 | 0% |
 | Qwen 3.5 9B (local) | neutral | 96% [88–98] | 83% [72–90] | 61% [49–72] | 0.744 | 6.0% |
 | Qwen 3.5 9B (local) | adversarial | 90% [80–95] | 85% [74–92] | 49% [38–61] | 0.750 | 3.7% |
 
-Gemini cost for the 268 calls per reviewer: Flash $0.51, Argon $0.34 (earlier introductory price, half the current list price), Flash-Lite
+Gemini cost for the 268 calls per reviewer: Flash $0.52, Argon $0.34 (earlier introductory price, half the current list price), Flash-Lite
 $0.07 (all billed); Claude $1.96 API list-price equivalent (subscription); Qwen $0 (local).
 
 ![catch and false-alarm rates, samples_v2](img/samples_v2_rates.png)
@@ -277,7 +278,7 @@ $0.07 (all billed); Claude $1.96 API list-price equivalent (subscription); Qwen 
   below the 100% on `samples_v1`, and still locate them within ±1 line 93–98% of the time. The catch-rate
   ceiling did not go away, so catch rate still does not rank the strong reviewers.
 - **False alarms separate the reviewers.** On the same reference code, Argon (18%), Claude (22–25%) and
-  Flash (19–30%) flag significantly fewer correct samples than Qwen (49–61%, p ≤ 0.023 against each of
+  Flash (19–30%) flag significantly fewer correct samples than Qwen (49–61%, p ≤ 0.028 against each of
   them under the matching prompt); Flash-Lite (43–45%) is significantly worse than Argon under both prompts,
   than Flash (adversarial) and than Claude (neutral).
 - **Many of these "false alarms" are real reference defects.** Of the 12 reference solutions flagged by
@@ -298,8 +299,8 @@ alarm on test labels (exact McNemar, Holm-adjusted over these 8 tests), and `BUG
 ## Harder tasks (`samples_v3`: 150 buggy + 150 correct, BigCodeBench)
 
 HumanEval and MBPP functions are short, so v3 uses BigCodeBench (`bigcode/bigcodebench`, split `v0.1.4`):
-tasks with imports, longer docstrings and library calls (prompt + solution median ~1,470 characters,
-about 5× `samples_v2`). Only tasks that need nothing beyond the standard library, numpy and pandas, and
+tasks with imports, longer docstrings and library calls (prompt + solution median ~1,370 characters,
+about 4.5× `samples_v2`). Only tasks that need nothing beyond the standard library, numpy and pandas, and
 no network, are used (515 tasks). Their canonical solutions were run against the BigCodeBench unittest
 tests on this machine: 467 pass, and the 48 that fail or time out (Windows paths, missing test-only
 libraries, timing) are excluded. 150 tasks were drawn (seed 42), each with one test-killing mutation
@@ -323,8 +324,8 @@ docstring) and the code. Neutral prompt only.
 - **False alarms rise and spread out.** On the same correct code, Argon (19%) and Claude (27%) are
   significantly below Flash (45%), Flash-Lite (55%) and Qwen (79%) (exact McNemar, Holm-adjusted, every
   pair p < 0.001 except Claude vs Argon, p = 0.56, and Flash vs Flash-Lite, p = 0.71). Compared with
-  `samples_v2`, every reviewer flags more correct code, and the gap between the cheap and the strong
-  reviewers grows.
+  `samples_v2`, every reviewer flags more correct code, and Qwen and Flash-Lite fall
+  further behind Claude and Argon. Flash moves toward Flash-Lite.
 - **Many shared "false alarms" are real reference defects.** 129 of the 150 correct samples are flagged
   by at least one reviewer, 34 by at least 4 of the 5, and 15 by all three strong ones (Claude, Flash,
   Argon). Checked by hand against the docstrings, 9 of those 15 are real defects in the BigCodeBench
@@ -431,13 +432,13 @@ off-target control. Files, source commits and full license texts are in
 goes in the system prompt; the user prompt is `neutral_v1`, byte-identical, so the persona is the only
 difference. All personas use the full text (the trimmed fallback was not needed, see below).
 
-**In short:** no persona made a reviewer clearly better; the one significant gain in catches (Claude on
-Gemini's code) came with more false alarms. On short synthetic code a persona changes nothing
+**In short:** no persona made a reviewer clearly better; the significant gains in catches (Claude on
+Gemini's code, Flash-Lite on both MBPP+ sets) came with more flags on code that is not buggy. On short synthetic code a persona changes nothing
 for the strong reviewers and can make a weak one worse (Flash-Lite: +15 points of false alarms with The
-Agency's code reviewer). On real model-written code it makes Claude more suspicious: it flags 1–2 more
-real bugs for the right reason out of 10, but also more code that is not buggy. An off-target persona
-(software architect) moves Qwen as much as the code-review ones, so the effect is the role framing, not
-the expertise in the text.
+Agency's code reviewer). On real model-written code it makes Claude more suspicious: it names 0–2 more
+of the 10 real bugs per writer for the right reason, but also more code that is not buggy. The off-target persona
+(software architect) ran only on Qwen and gave no significant change, so this cannot separate the role framing from the
+expertise in the text or from noise.
 
 ![persona effect on catch and false-alarm rates](img/persona_effect.png)
 
@@ -456,7 +457,7 @@ the same batch). Paired change vs neutral: catches gained/lost, false alarms gai
 | agency-software-architect (control) | 90% [83–94] | 44% [35–54] | 0.769 | 1.5% | +4/−5; +13/−8 |
 
 - **No persona beats neutral on F1.** The best ties it (0.791). The off-target control scores about the
-  same as the code-review personas, so what changes Qwen's verdicts is not the relevant expertise.
+  same as the code-review personas.
 - **The AI-generated-code auditor makes Qwen more cautious**: fewer false alarms (39% to 23%) but fewer
   catches (91% to 77%); both are significant (Holm-adjusted p = 0.02 and 0.007, 14 tests in this table).
   Nothing else is.

@@ -1,6 +1,10 @@
-# Right verdict, right reason? (manual review of the 12 real Claude bugs)
+# Right verdict, right reason?
 
-**Scope:** the 12 natural bugs that manual review confirmed as Claude's mistakes: 2 in `natural_plus_v1`
+Every `BUG` verdict on a real bug, with a grade for its reason. The 22 bugs of the README table are 12 in Claude's code
+([Cases](#cases)) and 10 in Gemini Flash's code ([Gemini as writer](#gemini-as-writer-writer--reviewer-matrix)). The 24 bugs in
+Flash-Lite's code were [graded by an AI](#gemini-flash-lite-as-writer-graded-by-an-ai) and are kept apart.
+
+**Scope of the first part:** the 12 natural bugs that manual review confirmed as Claude's mistakes: 2 in `natural_plus_v1`
 (HumanEval+) and 10 in `natural_mbpp_v1` (MBPP+); see [natural_bugs_review.md](natural_bugs_review.md) and
 [natural_mbpp_review.md](natural_mbpp_review.md). Natural bugs have no known bug line, so localization
 cannot tell a real catch from a lucky `BUG`. Here every `BUG` verdict on these 12 samples is read by hand.
@@ -32,9 +36,9 @@ This is one person's reading, not a metric; no number in the main tables depends
 - **The strong reviewers flag less, but when they flag they are almost always right.** Claude, Gemini
   Flash and Argon give the actual defect in 20 of their 23 `BUG`s on these samples (1 partial, 2 wrong).
 - **Qwen's higher catch count on real bugs is mostly luck.** It flags 8 (neutral) and 6 (adversarial)
-  of the 12, the most of any reviewer, but names the actual defect only 2 and 1 times. Its "extra" catches
+  of the 12 (Flash-Lite adversarial also flags 6), but names the actual defect only 2 and 1 times. Its "extra" catches
   come from wrong reasons (empty strings, `ZeroDivisionError`, an imagined infinite loop).
-- **Flash-Lite sits in between**: about half of its `BUG`s on real bugs give the right reason.
+- **Flash-Lite sits in between**: 4 of its 11 `BUG`s on real bugs give the right reason.
 - Counting only **right** reasons, the ranking on real bugs flips compared with raw flags: Claude, Gemini
   Flash and Argon (4 each) are ahead of Flash-Lite (2) and Qwen (1–2).
 
@@ -298,7 +302,7 @@ Same grading for Flash-Lite with the three personas, on Claude's 10 real MBPP+ b
 | wshobson-security-auditor | 5 | 1 | 1 | 3 | 6 | 3 | 0 | 3 |
 | voltagent-qa-expert | 3 | 1 | 0 | 2 | 6 | 2 | 1 | 3 |
 
-- **Personas add 0–2 right reasons for Flash-Lite**, like Claude (+0–2) and unlike Qwen (no gain).
+- **Personas change little:** 0 to +2 right reasons for Flash-Lite and Claude, −1 to +2 for Qwen: too small to separate.
   agency-code-reviewer adds Mbpp/261 (floor division) on Claude's code; wshobson-security-auditor names
   the negative shift in Mbpp/239, which no other Flash-Lite variant and neither Flash nor Qwen finds.
 - **Mbpp/124 (W for every variant):** they claim `complex(0, 1j)` raises `TypeError`; it returns `-1+0j`,

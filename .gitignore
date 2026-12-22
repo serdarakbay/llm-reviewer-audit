@@ -12,8 +12,6 @@ CLAUDE.local.md
 # your own models (python -m reviewbench ui); keys stay in .env
 models.local.yaml
 
-# personal hackathon notes (not published)
-HACKATHON.md
 
 # feedback reviews hold the user's own code (python -m reviewbench feedback)
 data/feedback.jsonl
