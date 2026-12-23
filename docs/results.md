@@ -2,10 +2,10 @@
 
 Back to the [README](../README.md).
 
-All numbers come from logged calls: 17,547 calls in 18 run directories (main sets: `ollama-full-v1`,
+All numbers come from logged calls: 18,421 calls in 25 run directories (main sets: `ollama-full-v1`,
 `gemini-full-v1`, `claude-full-v1`, `gemini-lite-full-v1`, `gemini-argon-full-v1`, `natural-plus-v1`,
 `natural-mbpp-v1`, `samples-v2`; repeat run `samples-v2-repeat`; writer × reviewer `natural-mbpp-gemini-v1` and
-`natural-mbpp-lite-v1`;
+`natural-mbpp-lite-v1`; reason-first prompt `reasonfirst-*`; larger Qwen `qwen27b-*`;
 personas `personas-v1`, `personas-v2-synth`, `personas-v2-mbpp`, `personas-v2-plus`; BigCodeBench `samples-v3`; graph-context prompt
 `graphctx-v2` and `graphctx-lite-v2`, reported in the [graph.md](graph.md#graph-context-in-the-prompt-graphctx_v1)). 396 calls failed at the
 Gemini API spending cap and are excluded from every rate; 6 more
@@ -288,6 +288,28 @@ $0.07 (all billed); Claude $1.96 API list-price equivalent (subscription); Qwen 
   at least 4 of the 6 strong-reviewer configurations, 11 have a defect the MBPP+ tests do not check
   (e.g. 0 returned for an all-negative list, a subsequence check where the task asks for a sublist).
 - **Still no significant prompt effect**, for any reviewer, on catches or false alarms.
+
+## A larger open model: Qwen 3.8 27B
+
+`qwen3.8:27b` (Q4_K_M, Ollama 0.40.25) reviewed the three MBPP+ sets of model-written code on a rented L4 GPU: 370 calls, neutral
+prompt, thinking off and the other settings as for Qwen 3.5 9B. It cost 2.4 Colab compute units. The runs are kept apart
+(`qwen27b-*`), so the review graph and the 22-bug table do not contain it.
+
+| reviewer | catch, test labels (n=185) | false alarm (n=185) | `BUG` on the 44 real bugs | right reason | partial | wrong |
+|---|---|---|---|---|---|---|
+| Qwen 3.8 27B | 35 | 18 | 19 | **11** | 2 | 6 |
+| Qwen 3.5 9B | 76 | 34 | 29 | **7** | 8 | 14 |
+
+- **It flags less and explains better.** It names the defect in 11 of its 19 `BUG`s on real bugs, the 9B model in 7 of 29.
+- **It is still far behind the strong three,** which name 28 (Argon), 27 (Claude) and 23 (Flash) of the same 44.
+- By verdict alone it looks worse than the 9B model. On Flash's code it flags significantly fewer failing solutions (10 against
+  28 of 60, Holm p = 0.003 over 24 tests); on Flash-Lite's code it flags fewer than Claude, Flash and Argon (Holm p ≤ 0.019). No
+  false-alarm difference is significant.
+- With thinking off it often reasons inside the `explanation` field, up to 4,000 characters, and changes its mind there: on
+  Mbpp/244 it says `BUG` and ends with "I will mark it as OK". 12 of the 370 answers were not readable JSON.
+- The two Qwen models differ in generation as well as size, so this does not isolate the effect of size.
+
+Grades: [right_reason_review.md](right_reason_review.md#qwen-38-27b).
 
 ## Reason before verdict (`reasonfirst_v1`, Qwen only)
 

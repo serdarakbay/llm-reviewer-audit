@@ -5,7 +5,7 @@
 **When an LLM reviewer says "BUG", does it know what the bug is?**
 
 Many tools ask a second LLM to review code that a first LLM wrote. This project measures how good that second
-opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code samples, 17,547 logged calls.
+opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code samples, 18,421 logged calls.
 
 ## Main finding: from weaker reviewers, a right verdict is often a lucky one
 
@@ -67,8 +67,11 @@ with every answer and grade published.
    but flag 10–45% of the correct code. Some of those flags are real defects in the reference solutions.
 3. **No same-model effect detected.** Claude and Gemini Flash were not visibly worse or better on their own code, but
    10 real bugs per writer cannot rule an effect out.
-4. **Prompt tricks gave no clear improvement:** an adversarial prompt, an "edge cases first" prompt and 7 personas.
-5. **Picking a reviewer per file did not pay off.** A graph-based router (`route`) looked half as expensive at first.
+4. **Prompt tricks gave no clear improvement:** an adversarial prompt, an "edge cases first" prompt and 7 personas. Asking
+   Qwen for the reason before the verdict did not change how often its reason is right (7 of 44 bugs either way).
+5. **A larger open model explains better, but is not close to the strong ones.** Qwen 3.8 27B names 11 of 44 real bugs, Qwen
+   3.5 9B names 7, Claude and Argon 27 and 28 ([details](docs/results.md#a-larger-open-model-qwen-38-27b)).
+6. **Picking a reviewer per file did not pay off.** A graph-based router (`route`) looked half as expensive at first.
    It was not better or cheaper than always using one good reviewer, so
    [that claim is withdrawn](docs/graph.md#route-which-reviewer-for-this-code).
 

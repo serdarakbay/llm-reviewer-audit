@@ -219,6 +219,19 @@ Close calls:
 - **Mbpp/622:** Flash's and Argon's example inputs were run; the code returns the wrong values they state.
 - **Mbpp/757, Qwen (P):** points at the skipped palindromes, then argues both for and against counting them.
 
+## Qwen 3.8 27B
+
+Neutral prompt, runs `qwen27b-*`, on the 44 real MBPP+ bugs. Same grader and classes; Mbpp task numbers:
+
+| code by | BUG | right | partial | wrong |
+|---|---|---|---|---|
+| Claude (10 bugs) | 4 | 16, 138 | - | 109, 244 |
+| Gemini Flash (10) | 4 | 769 | 765 | 138, 244 |
+| Gemini Flash-Lite (24) | 11 | 67, 99, 138, 301, 306, 311, 448, 749 | 454 | 16, 129 |
+
+Close calls: Mbpp/16 on Claude's code (R) gives the failing input `abc_def_ghi`, then blames the anchors. Mbpp/301 (R) names the
+value returned for a plain value, after a wrong claim about the empty dictionary. Mbpp/244 (W, both) never mentions floats.
+
 ## Reason before verdict, Qwen
 
 Qwen with `reasonfirst_v1` (runs `reasonfirst-*`) on the 44 real MBPP+ bugs. Same grader and classes; Mbpp task numbers:
