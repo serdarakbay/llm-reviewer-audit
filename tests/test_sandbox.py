@@ -122,6 +122,18 @@ def test_non_ascii_output_does_not_fail_correct_code():
     assert not r.passed and r.returncode == 1
 
 
+def test_docker_that_is_not_running_is_never_a_failed_test(monkeypatch):
+    import subprocess
+
+    from reviewbench import sandbox
+
+    # docker 29 exits with 1 here, like a program whose tests fail
+    monkeypatch.setattr(sandbox.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(
+        a, 1, "", "failed to connect to the docker API at npipe:////./pipe/x; check if the daemon is running"))
+    with pytest.raises(RuntimeError, match="Docker"):
+        run_tests("x = 1\n", "", "f", container=True)
+
+
 def test_a_killed_container_says_so_instead_of_looking_like_a_failed_test(monkeypatch):
     import subprocess
 

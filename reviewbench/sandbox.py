@@ -77,7 +77,9 @@ def run_in_container(source: str, timeout_s: float = DEFAULT_TIMEOUT_S) -> RunRe
          CONTAINER_IMAGE, "timeout", "--kill-after=1", str(timeout_s), "python", "-I", "-"],
         input=source, capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
-    if proc.returncode == 125:  # Docker itself failed: not a result of the program
+    # Docker itself failed (125, or 1 when it is not running): not a result of the program
+    if proc.returncode == 125 or re.match(r"(failed to connect to the docker API|Cannot connect to the Docker daemon)",
+                                          proc.stderr.strip(), re.IGNORECASE):
         raise RuntimeError(f"Docker could not run the sandbox: {proc.stderr.strip()[-500:]}")
     if proc.returncode == 124:  # coreutils `timeout`; 137 is a kill (also by the memory limit)
         return RunResult(passed=False, timed_out=True, returncode=None, stderr="timeout")
