@@ -53,10 +53,11 @@ class _Source:
 
 
 def _walk(node: ast.AST) -> Iterator[ast.AST]:
-    """Pre-order walk in source order. Skips f-strings (unreliable inner positions)."""
+    """Pre-order walk in source order. Skips f-strings (unreliable inner positions) and type annotations (no behaviour)."""
     yield node
+    types = [getattr(node, "annotation", None), getattr(node, "returns", None)]
     for child in ast.iter_child_nodes(node):
-        if not isinstance(child, ast.JoinedStr):
+        if not isinstance(child, ast.JoinedStr) and not any(child is t for t in types):
             yield from _walk(child)
 
 

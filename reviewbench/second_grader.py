@@ -69,13 +69,16 @@ def parse_grade(raw: str) -> dict | None:
 def grade_all(rows: list[dict], grader, out: Path, max_cost_usd: float) -> None:
     """Grade every row not yet in `out` (JSONL); no call starts once the logged cost has reached the cap."""
     done = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()] if out.exists() else []
-    seen, cost, facts = {d["id"] for d in done if d["grade"]}, sum(d["cost_usd"] for d in done), evidence()
+    seen, cost, facts = {d["id"] for d in done if d["grade"]}, sum(d["cost_usd"] for d in done), None
     out.parent.mkdir(parents=True, exist_ok=True)
     for r in rows:
         if r["id"] in seen or cost >= max_cost_usd:
             continue
-        e = facts[r["key"]]
-        context = (f"Execution result: {e['call']} gives {e['actual']}, expected {e['expected']}\n\n"
+        execution = r.get("execution")  # set by try-repo; the published bugs have docs/failing_inputs.json
+        if not execution:
+            e = (facts := facts or evidence())[r["key"]]
+            execution = f"{e['call']} gives {e['actual']}, expected {e['expected']}"
+        context = (f"Execution result: {execution}\n\n"
                    f"Defect note: {r['defect']}\n\nAnswer to grade:\n"
                    + (f"Line {r['line']}: " if r["line"] else "") + r["answer"])
         res = review_with_retries(grader, r["task"], r["code"], context=context)

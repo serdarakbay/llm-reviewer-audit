@@ -167,3 +167,10 @@ def test_mutants_are_distinct_and_differ_from_original():
 
 def test_fstrings_are_not_mutated():
     assert codes("def f(a, b):\n    return f'{a + b}'\n", "arith_op") == set()
+
+
+def test_type_annotations_are_never_mutated():
+    code = ("def f(xs: list[dict], n: 'int' = 3) -> dict[int, str]:\n"
+            "    ys: list[int] = xs[1:]\n    return ys[n]\n")
+    found = [m.code for m in find_mutants(code, "off_by_one")]
+    assert found and all("list[dict]" in c and "-> dict[int, str]" in c and "ys: list[int]" in c for c in found)

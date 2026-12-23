@@ -6,12 +6,15 @@ import yaml
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCAL_MODELS = ROOT / "models.local.yaml"  # the user's own reviewers (git-ignored), written by the `ui` command
+HOME = ROOT  # .env and models.local.yaml
+if not (ROOT / "prompts").exists():  # installed with pip: prompts and config.yaml are inside the package (pyproject.toml)
+    ROOT, HOME = Path(__file__).resolve().parent / "_data", Path.home() / ".reviewbench"
+LOCAL_MODELS = HOME / "models.local.yaml"  # the user's own reviewers (git-ignored), written by the `ui` command
 
 
 def load_config(path: Path | None = None, local: Path = LOCAL_MODELS) -> dict:
     """config.yaml, plus the reviewers of models.local.yaml whose name is not taken."""
-    load_dotenv(ROOT / ".env")
+    load_dotenv(HOME / ".env")
     path = path or ROOT / "config.yaml"
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)

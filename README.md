@@ -7,6 +7,9 @@
 Many tools ask a second LLM to review code that a first LLM wrote. This project measures how good that second
 opinion is: 5 reviewers (Claude, three Gemini models, a local Qwen), 1,167 code samples, 18,421 logged calls.
 
+**Try it on your own project:** `try-repo` puts small bugs into a copy of your Python project, keeps those that your tests
+catch, and shows which reviewer finds them, for the right reason, at what cost ([how](#try-reviewers-on-your-own-project)).
+
 ## Main finding: from weaker reviewers, a right verdict is often a lucky one
 
 On 22 real bugs in model-written code, every `BUG` answer was graded: does it name the actual defect? An AI assistant
@@ -75,6 +78,20 @@ with every answer and grade published.
    It was not better or cheaper than always using one good reviewer, so
    [that claim is withdrawn](docs/graph.md#route-which-reviewer-for-this-code).
 
+## Decisions, and why
+
+| Decision | Why |
+|---|---|
+| Grade the reason, not only the verdict | By verdict Qwen 9B looks like the best bug finder (15 of 22). By reason it finds 4. |
+| Check every failing solution before calling it a bug | Only 20 of 106 failing MBPP+ solutions had a real bug. Test labels alone would have measured the tests. |
+| Change one spot in the original source text | The buggy and the correct version differ on one line, so a reviewer cannot tell them apart by style. |
+| Compare reviewers on the same samples, with adjusted p-values | Small sets make lucky differences likely. Several gaps that looked real did not survive. |
+| Add a second grader from another model family | The first grader, Claude, is also a reviewer. All its own answers kept their grade. |
+| Withdraw the `route` claim | A fairer baseline showed that always using one good reviewer is as good and as cheap. |
+
+**What this suggests for daily use:** take a strong model. Gemini 4 Argon had the fewest false alarms on the two harder sets, and
+its reasons were almost always right. A 9B local model costs nothing, but its `BUG` needs a second look.
+
 ## Results at a glance
 
 Neutral prompt, injected bugs. FA = false alarm: correct code flagged as buggy.
@@ -104,7 +121,30 @@ Confidence intervals, significance tests and every table: [docs/results.md](docs
 
 Details, all commands and the project layout: [docs/method.md](docs/method.md).
 
-## Try it
+## Try reviewers on your own project
+
+Published scores do not carry over: the same reviewer flagged 13%, 30% and 45% of the correct code on three sets. So measure on
+your code. You need Python 3.11+, git and a Python project whose tests pass.
+
+```
+pip install git+https://github.com/serdarakbay/llm-reviewer-audit
+reviewbench try-repo path/to/project --bugs 20                                          # makes the bugs, no model, no key
+reviewbench try-repo path/to/project --reviewers gemini,claude --judge gemini-argon     # reviews them (asks first, with a cost estimate)
+```
+
+1. It copies the project (without `.env`, `.git` and environments) and runs your tests there. Your files are never changed.
+2. It changes one spot in one function at a time and keeps the change if your tests fail.
+3. Each reviewer sees the original and the buggy version of the function, with the signatures it uses, never the tests.
+4. The judge, which knows the injected change, grades whether each `BUG` names it. Take a judge from another model family.
+
+`reviewer-trial/report.md` has the table, every bug with every answer, and the flags on your unchanged code: some of those may be
+real bugs that your tests miss. On [toolz](https://github.com/pytoolz/toolz) step 2 made 12 bugs in 40 seconds.
+
+Keys go into `.env` in `~/.reviewbench` (or in a checkout of this repository), e.g. `GEMINI_API_KEY=...`. `reviewbench ui` adds any model with an
+OpenAI-compatible API. **Limits:** Python only; injected bugs are easier than real ones; with 20 bugs only large differences mean
+anything; the changed code really runs, so do not use it on tests that touch real services.
+
+## Reproduce the benchmark
 
 Windows PowerShell, Python 3.11+. The install takes a few minutes. These commands need no API key:
 
@@ -130,8 +170,10 @@ computer: the page asks only for the variable's name, and each key is sent only 
 **Measure your own model** on the benchmark: [docs/method.md](docs/method.md#measuring-your-own-model).
 
 **Review a git change.** `review-diff` reviews each changed function and exits 1 on a bug or if a review failed, so it
-works as a pre-commit hook. The review graph, `route`, `search` and the MCP server are in
-[docs/graph.md](docs/graph.md).
+works as a pre-commit hook.
+
+An earlier part of the project, the review graph with `route`, `search` and an MCP server, is kept in [docs/graph.md](docs/graph.md)
+as a documented negative result.
 
 ## Known limitations
 

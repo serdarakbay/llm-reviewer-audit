@@ -323,6 +323,101 @@ def mutant_sheet(
     console.print(f"wrote {out}")
 
 
+@app.command("try-repo")
+def try_repo(
+    repo: Path = typer.Argument(..., exists=True, file_okay=False, help="A Python project with passing tests."),
+    reviewers: str = typer.Option("", help="Comma-separated reviewer names (see `ui` or config.yaml)."),
+    bugs: int = typer.Option(20, min=1, help="Bugs to inject, at most one per function."),
+    judge: str = typer.Option("", help="Reviewer name that grades the reasons; take one of another model family."),
+    tests: str = typer.Option("", help="Test command, run in a copy of the project (default: pytest -x)."),
+    python: str = typer.Option("", help="Python that runs the tests (default: the project's .venv, else this one)."),
+    out: Path = typer.Option(Path("reviewer-trial"), help="Folder for samples, answers and report.md; run again to resume."),
+    yes: bool = typer.Option(False, "--yes", help="Do not ask before running changed code and paid calls."),
+) -> None:
+    """Which reviewer finds bugs in YOUR code, for the right reason? Injects bugs that your tests catch, into a copy."""
+    import json
+    import tempfile
+
+    from reviewbench.dataset import read_jsonl, write_jsonl
+    from reviewbench.repo_bench import build, estimate, judge_rows, repo_python, report, work_copy
+    from reviewbench.reviewers import build_reviewer
+    from reviewbench.reviewers.base import Prompt
+    from reviewbench.runner import run_reviews
+    from reviewbench.second_grader import grade_all
+
+    cfg = load_config()
+
+    def ready(name: str, prompt: str):
+        try:
+            r = build_reviewer(name, cfg, Prompt.load(prompt))
+        except KeyError as e:
+            console.print(f"[red]{e.args[0]}[/]")
+            raise typer.Exit(1)
+        ok, why = r.is_available()
+        if not ok:
+            console.print(f"[red]{name} is not available:[/] {why}")
+            raise typer.Exit(1)
+        return r
+
+    active = [ready(n.strip(), "neutral_v1") for n in reviewers.split(",") if n.strip()]  # before the slow part
+    grader = ready(judge, "grader_v1") if judge else None
+
+    samples_path = out / "samples.jsonl"
+    if samples_path.exists():
+        samples = read_jsonl(samples_path)
+        console.print(f"using the {len(samples) // 2} bugs in {samples_path} (delete the folder to start again)")
+    else:
+        console.print("This runs your tests many times on a copy of the project with changed code. Tests that write outside "
+                      "the project, or call real services, will do so with the changes too. .env files are not copied.")
+        if not yes:
+            typer.confirm("Continue?", abort=True)
+        with tempfile.TemporaryDirectory(prefix="try_repo_", ignore_cleanup_errors=True) as tmp:
+            copy = work_copy(repo.resolve(), Path(tmp) / repo.resolve().name)
+            try:
+                samples = build(copy, bugs, python or repo_python(repo.resolve()), tests or None, cfg["seed"],
+                                lambda path, name, op, n: console.print(
+                                    f"  {n}/{bugs} {path}::{name}: {op or 'no bug that the tests catch'}", highlight=False))
+            except RuntimeError as e:
+                console.print(f"[red]{e}[/]", markup=True, highlight=False)
+                raise typer.Exit(1)
+        if not samples:
+            console.print("[red]The tests caught none of the injected bugs, so there is nothing to review.[/]")
+            raise typer.Exit(1)
+        write_jsonl(samples, samples_path)
+    if not active:
+        console.print(f"{len(samples) // 2} bugs written to {samples_path}. Add --reviewers to have them reviewed.")
+        return
+
+    for r in active:
+        usd = estimate(samples, r, cfg["reviewers"][r.name])
+        console.print(f"  {r.name}: up to {len(samples)} calls, "
+                      + ("price not in config" if usd is None else "free (local)" if usd == 0 else f"about ${usd:.2f}"))
+    if grader:
+        console.print(f"  {judge} as judge: one call per BUG on a buggy version")
+    if not yes:
+        typer.confirm("Your functions are sent to these models. Continue?", abort=True)
+    run_reviews(samples, active, out, on_call=lambda r: console.print(
+        f"  {r['reviewer']} {r['sample_id']}: {r['error'] or r['verdict']}", markup=False, highlight=False),
+        on_quota=lambda name, message: console.print(f"[red]{name} stopped:[/] {message}"))
+
+    calls = [json.loads(line) for line in (out / "calls.jsonl").read_text(encoding="utf-8").splitlines()]
+    grades = None
+    if grader:
+        rows, path = judge_rows(samples, calls), out / "grades.jsonl"
+        grade_all(rows, grader, path, getattr(grader, "max_cost_usd", None) or float("inf"))
+        grades = {g["id"]: g["grade"] for g in map(json.loads, path.read_text(encoding="utf-8").splitlines())} \
+            if path.exists() else {}
+    table, text = report(samples, calls, grades)
+    (out / "report.md").write_text(text, encoding="utf-8", newline="\n")
+    t = Table(title=f"{len(samples) // 2} injected bugs")
+    for col in ("reviewer", "found", "right reason", "false alarms", "cost"):
+        t.add_column(col)
+    for row in table:
+        t.add_row(row["reviewer"], row["caught"], row["right"], row["false_alarms"], f"${row['cost']:.4f}")
+    console.print(t)
+    console.print(f"every bug and answer: {out / 'report.md'}")
+
+
 @app.command("ui")
 def ui(port: int = typer.Option(8765, help="Port on 127.0.0.1."),
        open_browser: bool = typer.Option(True, "--open/--no-open", help="Open the page in the browser.")) -> None:

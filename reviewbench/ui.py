@@ -49,6 +49,8 @@ def models(cfg: dict) -> list[dict]:
 def examples() -> list[dict]:
     """The real bugs of the published sets, with the known defect, to try the reviewers on."""
     rows = []
+    if not (ROOT / RIGHT_REASON_DOC).exists():  # installed with pip: the published data is not in the package
+        return rows
     for key, defect in defects((ROOT / RIGHT_REASON_DOC).read_text(encoding="utf-8")).items():
         dataset, sample_id = key.split(":", 1)
         s = next(s for s in read_jsonl(ROOT / "data" / f"{dataset}.jsonl") if s["sample_id"] == sample_id)
@@ -76,6 +78,7 @@ def add_model(body: dict) -> None:
     with _save_lock:  # the server answers requests in parallel
         saved = (yaml.safe_load(LOCAL_MODELS.read_text(encoding="utf-8")) if LOCAL_MODELS.exists() else None) or {}
         saved.setdefault("reviewers", {})[name] = entry
+        LOCAL_MODELS.parent.mkdir(exist_ok=True)
         LOCAL_MODELS.write_text(yaml.safe_dump(saved, sort_keys=False), encoding="utf-8")
 
 

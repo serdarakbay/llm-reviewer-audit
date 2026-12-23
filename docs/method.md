@@ -191,6 +191,7 @@ reviewbench/
   relate_ext.py `relate run reviewbench`: graph build through Relate's extension mount (MCP client)
   insights.py   graph insights: real-bug blind spots, writer x reviewer, catch per bug type
   site.py       graph site: the results page site/index.html, every number from the store
+  repo_bench.py  try-repo: inject bugs into a copy of a project, review them, judge the reasons
   second_grader.py  graph grade-ai / grade-sheet / grade-agreement: blind second grading of the reasons, Cohen's kappa
   ui.py, ui.html  ui: compare reviewers on one piece of code in the browser (127.0.0.1 only)
   queries.py    graph query: saved Cypher files in queries/, or raw Cypher, read-only

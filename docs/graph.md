@@ -2,6 +2,10 @@
 
 Back to the [README](../README.md).
 
+**Status: kept as a record, not the recommended way to use this project.** The backtest found no advantage of `route` over always
+using one good reviewer. To find that reviewer for your own code, use
+[`try-repo`](../README.md#try-reviewers-on-your-own-project).
+
 Every benchmark result is also a graph: which writer wrote which code, which bug was injected where, and
 what every reviewer said about it. The graph answers questions that are awkward in flat JSONL ("which
 reviewer misses off-by-one bugs in Gemini's code?") and powers two features: `route`, which recommends a
