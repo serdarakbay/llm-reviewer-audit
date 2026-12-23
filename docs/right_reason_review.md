@@ -219,6 +219,19 @@ Close calls:
 - **Mbpp/622:** Flash's and Argon's example inputs were run; the code returns the wrong values they state.
 - **Mbpp/757, Qwen (P):** points at the skipped palindromes, then argues both for and against counting them.
 
+## Reason before verdict, Qwen
+
+Qwen with `reasonfirst_v1` (runs `reasonfirst-*`) on the 44 real MBPP+ bugs. Same grader and classes; Mbpp task numbers:
+
+| code by | BUG | right | partial | wrong |
+|---|---|---|---|---|
+| Claude (10 bugs) | 4 | 109, 138, 261, 409 | - | - |
+| Gemini Flash (10) | 7 | 261, 769 | 260, 765 | 124, 138, 239 |
+| Gemini Flash-Lite (24) | 14 | 99 | 235, 454, 622, 757 | 16, 109, 129, 261, 306, 311, 448, 589, 780 |
+
+Close calls: Mbpp/409 (R) names the `abs()` defect, then doubts that it matters. Mbpp/235 (P) as above: only `n = 0`. Mbpp/454 (P)
+sees that `.` takes any character after `z`, but not that a final `z` fails.
+
 ## Personas, Qwen 3.5 9B
 
 Same grading for Qwen with the three personas, on Claude's 12 real bugs (runs `personas-v2-mbpp` and

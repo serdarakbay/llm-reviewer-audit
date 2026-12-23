@@ -299,6 +299,28 @@ Plan, written before the run: Qwen 3.5 9B on `samples_v2`, `natural_mbpp_v1`, `n
 alarm on test labels (exact McNemar, Holm-adjusted over these 8 tests), and `BUG` verdicts with the right reason on the
 44 real MBPP+ bugs. Any outcome is reported here.
 
+**Result: no effect found.** None of the 8 tests is significant, also before the adjustment (smallest p = 0.15; every
+Holm p = 1.0).
+
+| set | catch, verdict first | catch, reason first | false alarm, verdict first | false alarm, reason first |
+|---|---|---|---|---|
+| `samples_v2` | 64/67 | 62/67 | 41/67 | 35/67 |
+| `natural_mbpp_v1` (Claude's code) | 16/46 | 16/46 | 13/46 | 12/46 |
+| `natural_mbpp_gemini_v1` (Flash's code) | 28/60 | 29/60 | 8/60 | 8/60 |
+| `natural_mbpp_lite_v1` (Flash-Lite's code) | 32/79 | 28/79 | 13/79 | 9/79 |
+
+On the 44 real MBPP+ bugs (graded by Claude, as in [right_reason_review.md](right_reason_review.md#reason-before-verdict-qwen)):
+
+| prompt | said `BUG` | right reason | partial | wrong |
+|---|---|---|---|---|
+| verdict first (`neutral_v1`) | 29 of 44 | 7 | 8 | 14 |
+| reason first (`reasonfirst_v1`) | 25 of 44 | 7 | 6 | 12 |
+
+- **Qwen's wrong reasons are not an artefact of the answer order.** It names 7 of the 44 bugs either way.
+- The verdict-first calls were logged weeks earlier for some sets; identical runs already differ on 3–10% of the verdicts.
+- Only Qwen was tested. RTLReviewBench reports that the position of the reasoning matters for weaker reviewers of Verilog; its
+  effect is on false rejections. False alarms are lower or equal here on every set too, but not significantly.
+
 ## Harder tasks (`samples_v3`: 150 buggy + 150 correct, BigCodeBench)
 
 HumanEval and MBPP functions are short, so v3 uses BigCodeBench (`bigcode/bigcodebench`, split `v0.1.4`):
