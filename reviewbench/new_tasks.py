@@ -113,6 +113,56 @@ def grading_rows(data: list[dict], calls: list[dict], rows: list[dict], reasons:
     return sorted(out, key=lambda r: r["id"])
 
 
+def compare(data: list[dict], calls: list[dict], rows: list[dict], grades: dict[tuple[str, str], str],
+            n_boot: int = 10_000) -> dict:
+    """The comparisons of the plan. grades: (sample_id, reviewer) -> grade of each `BUG` answer on a narrow bug."""
+    from itertools import combinations
+
+    from reviewbench.scoring import holm, mcnemar_exact
+    from reviewbench.second_grader import STRONG
+
+    output = {r["id"]: r["output"] for r in rows}
+    said = {(c["sample_id"], c["reviewer"]): c["verdict"] == "BUG" for c in calls if not c["error"]}
+    reviewers = sorted({c["reviewer"] for c in calls})
+    if len(said) != len(data) * len(reviewers):
+        raise ValueError(f"{len(data) * len(reviewers) - len(said)} answers are missing")
+    narrow = [s["sample_id"] for s in data if s["is_buggy"] and is_narrow(output[s["task_id"]])]
+    broad = [s["sample_id"] for s in data if s["is_buggy"] and s["sample_id"] not in narrow]
+    good = [s["sample_id"] for s in data if not s["is_buggy"]]
+    ungraded = [k for k in ((i, v) for i in narrow for v in reviewers) if said[k] and not grades.get(k)]
+    if ungraded:
+        raise ValueError(f"{len(ungraded)} answers are not graded")
+    right = {k: said[k] and grades[k] == "right" for k in ((i, v) for i in narrow for v in reviewers)}
+
+    pairs = []
+    for a, b in combinations(reviewers, 2):
+        only_a = sum(right[i, a] and not right[i, b] for i in narrow)
+        only_b = sum(right[i, b] and not right[i, a] for i in narrow)
+        pairs.append((a, b, only_a, only_b, mcnemar_exact(only_a, only_b)))
+    pairs = [(*p, h) for p, h in zip(pairs, holm([p[4] for p in pairs]))]
+
+    def gap(ids: list[str], names: list[str]) -> float | None:
+        shares = []
+        for strong in (True, False):
+            answers = [right[i, v] for i in ids for v in names if (v in STRONG) == strong and said[i, v]]
+            if not answers:
+                return None
+            shares.append(sum(answers) / len(answers))
+        return shares[0] - shares[1]
+
+    def with_interval(names: list[str]) -> tuple[float | None, tuple[float, float] | None]:
+        rng = random.Random(42)
+        draws = sorted(g for g in (gap(rng.choices(narrow, k=len(narrow)), names) for _ in range(n_boot)) if g is not None)
+        return gap(narrow, names), (draws[int(0.025 * len(draws))], draws[int(0.975 * len(draws)) - 1]) if draws else None
+
+    (g, ci), (g2, ci2) = with_interval(reviewers), with_interval([v for v in reviewers if v != "ollama"])
+    return {"narrow": len(narrow), "right": {v: sum(right[i, v] for i in narrow) for v in reviewers},
+            "said_bug": {v: sum(said[i, v] for i in narrow) for v in reviewers}, "pairs": pairs,
+            "gap": g, "gap_ci": ci, "gap_without_ollama": g2, "gap_without_ollama_ci": ci2,
+            "broad": {v: (sum(said[i, v] for i in broad), len(broad)) for v in reviewers},
+            "false_alarms": {v: (sum(said[i, v] for i in good), len(good)) for v in reviewers}}
+
+
 def main(command: str, limit: int = 0) -> None:
     from reviewbench.reviewers import build_reviewer
     from reviewbench.reviewers.base import Prompt
