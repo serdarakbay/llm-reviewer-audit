@@ -110,7 +110,7 @@ Method, all limits and how to reproduce every number: [docs/method.md](docs/meth
 Claude Code (Anthropic) was used as a coding assistant. The project was called review-bench until December
 2026; the Python package is still `reviewbench`. It began with a [2-minute demo video](https://youtu.be/s-okHGpPD0M)
 and a [Devpost entry](https://devpost.com/software/review-bench) about the graph layer; where they claim that `route`
-halves the cost, this README replaces them.
+halves the cost, or that the bugs were judged by hand (an AI assistant did it), this README replaces them.
 
 MIT, see [LICENSE](LICENSE). The personas in `prompts/personas/` come from three public MIT-licensed agent collections
 (The Agency, wshobson/agents, VoltAgent; [texts and licenses](prompts/personas/LICENSES.md),
