@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from reviewbench.repo_bench import build, judge_rows, context_of, report, run_tests, targets, work_copy
+from reviewbench.repo_bench import _evidence, build, judge_rows, context_of, report, run_tests, targets, work_copy
 from reviewbench.reviewers.base import ReviewResult
 
 CALC = '''"""Prices."""
@@ -185,3 +185,8 @@ def test_command_from_the_bugs_to_the_report_and_resume(repo, tmp_path, monkeypa
     assert "| fake | 2/2 | 0/2 | 2/2 | 0.0040 |" in text and "partial reason" in text
     CliRunner().invoke(app, args + ["--yes"])
     assert len(seen) == 6  # nothing is asked twice
+
+
+def test_evidence_names_the_failing_test_even_after_a_long_error():
+    text = _evidence("\n".join(f"E   line {i}" for i in range(50)) + "\nFAILED tests/test_a.py::test_b - assert")
+    assert text.startswith("FAILED tests/test_a.py::test_b") and "E   line 0" in text and "line 40" not in text

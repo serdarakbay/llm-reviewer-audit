@@ -135,8 +135,9 @@ def _mutants(source: str, span: tuple[int, int], operator: str) -> list[Mutant]:
 
 
 def _evidence(output: str) -> str:
-    """The failing test and its error from the test output."""
-    lines = [x for x in output.splitlines() if x.startswith(("FAILED", "E  "))]
+    """The failing test and its error from the test output. The test's name first: the error can be long (always in CI)."""
+    lines = output.splitlines()
+    lines = [x for x in lines if x.startswith("FAILED")] + [x for x in lines if x.startswith("E  ")]
     return "\n".join(lines[:6])[:900] or output.strip()[-600:]
 
 
