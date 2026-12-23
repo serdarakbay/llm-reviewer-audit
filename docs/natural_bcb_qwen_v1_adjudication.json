@@ -1,5 +1,5 @@
 {
- "_note": "Classes of the 45 failing Qwen 3.5 9B solutions among 98 BigCodeBench pilot tasks (2 of 100 dropped: the reference fails in the container). Assigned by an AI assistant (Claude), not a person, before any reviewer ran. writer_bug only if a sentence or example of the task is broken; each one was confirmed by running the code. Close calls: 55, 831, 876, 906, 1021.",
+ "_note": "Classes of the 45 failing Qwen 3.5 9B solutions among 98 BigCodeBench pilot tasks (2 of 100 dropped: the reference fails in the container). Assigned by an AI assistant (Claude), not a person, before any reviewer ran. writer_bug only if a sentence or example of the task is broken; each one was confirmed by running the code. Close calls: 55, 876, 906, 1021.",
  "BigCodeBench/353#natural": "writer_bug",
  "BigCodeBench/146#natural": "arguable",
  "BigCodeBench/1131#natural": "writer_bug",
@@ -35,9 +35,9 @@
  "BigCodeBench/850#natural": "writer_bug",
  "BigCodeBench/457#natural": "arguable",
  "BigCodeBench/145#natural": "writer_bug",
- "BigCodeBench/1021#natural": "arguable",
+ "BigCodeBench/1021#natural": "writer_bug",
  "BigCodeBench/1034#natural": "arguable",
- "BigCodeBench/831#natural": "writer_bug",
+ "BigCodeBench/831#natural": "arguable",
  "BigCodeBench/566#natural": "arguable",
  "BigCodeBench/326#natural": "arguable",
  "BigCodeBench/1090#natural": "arguable",
@@ -48,13 +48,12 @@
  "_reasons": {
   "BigCodeBench/123": "raises when there are fewer files than the sum asks for; the task raises only when no file is found",
   "BigCodeBench/813": "ValueError on every non-empty result, also on the task's first example",
-  "BigCodeBench/876": "reports a successful backup when the source directory does not exist",
+  "BigCodeBench/876": "reports a successful backup when the source directory does not exist; also changes a copy instead of the given dictionary",
   "BigCodeBench/799": "calls DataFrame.intersection, which does not exist",
   "BigCodeBench/254": "returns a JSON number, the task and its example ask for a JSON string; TypeError on the example's own call",
   "BigCodeBench/575": "splits the list into rows; crashes on the example",
   "BigCodeBench/55": "\"words.\" with the full stop is not recognised as a stopword",
   "BigCodeBench/145": "leaves out the network and broadcast address, the task asks for all addresses of the range",
-  "BigCodeBench/831": "the seed is shared: two generators with the same seed give different numbers when read in turn",
   "BigCodeBench/353": "the total revenue ignores the quantity",
   "BigCodeBench/1131": "uses an SQL function sha2 that SQLite does not have",
   "BigCodeBench/22": "counts the None fill values of zip_longest as elements",
@@ -66,6 +65,8 @@
   "BigCodeBench/329": "UnboundLocalError on every input",
   "BigCodeBench/573": "ValueError on every input",
   "BigCodeBench/850": "TypeError on every input",
-  "BigCodeBench/930": "rejects the empty word, which has fewer than 2 letters"
- }
+  "BigCodeBench/930": "rejects the empty word, which has fewer than 2 letters",
+  "BigCodeBench/1021": "returns the hash for a wrong verify_hash; the task says None (its test expects False)"
+ },
+ "_changes": "After a second reading on 2026-12-23, before any reviewer ran: 831 is now arguable: one generator alone is reproducible, only two read in turn are not, and the reference also seeds the global generator; 1021 is now a writer bug: the answer for a wrong hash breaks a sentence of the task; 1034 stays arguable: the sentence and the example disagree; 906 stays arguable: \"suffix in the filename\" can include the extension."
 }

@@ -1,5 +1,5 @@
 {
- "_note": "Classes of the 33 failing Flash-Lite solutions among 98 BigCodeBench pilot tasks (2 of 100 dropped: the reference fails in the container). Assigned by an AI assistant (Claude), not a person, before any reviewer ran. writer_bug only if a sentence or example of the task is broken; close calls: 876, 55, 831.",
+ "_note": "Classes of the 33 failing Flash-Lite solutions among 98 BigCodeBench pilot tasks (2 of 100 dropped: the reference fails in the container). Assigned by an AI assistant (Claude), not a person, before any reviewer ran. writer_bug only if a sentence or example of the task is broken; close calls: 876, 55.",
  "BigCodeBench/146#natural": "arguable",
  "BigCodeBench/123#natural": "arguable",
  "BigCodeBench/813#natural": "writer_bug",
@@ -27,7 +27,7 @@
  "BigCodeBench/963#natural": "arguable",
  "BigCodeBench/145#natural": "arguable",
  "BigCodeBench/1034#natural": "arguable",
- "BigCodeBench/831#natural": "writer_bug",
+ "BigCodeBench/831#natural": "arguable",
  "BigCodeBench/566#natural": "arguable",
  "BigCodeBench/326#natural": "arguable",
  "BigCodeBench/1090#natural": "arguable",
@@ -38,10 +38,10 @@
   "BigCodeBench/1114": "a department with 0 employees is left out of the result",
   "BigCodeBench/799": "always makes 3 columns: crashes when the rows of L do not have 3 values; also misses the example's common rows",
   "BigCodeBench/254": "returns a JSON number, the task and its example ask for a JSON string",
-  "BigCodeBench/831": "the seed is shared: two generators with the same seed give different numbers when read in turn",
   "BigCodeBench/55": "\"I'm\" is counted as two words",
   "BigCodeBench/876": "returns (key, count); both examples show (value, count)",
   "BigCodeBench/872": "the task says missing values count as zeros; the reference ignores them",
   "BigCodeBench/821": "the test needs the threads to run one after another; the task does not say so"
- }
+ },
+ "_changes": "After a second reading on 2026-12-23, before any reviewer ran: 831 is now arguable: one generator alone is reproducible, only two read in turn are not, and the reference also seeds the global generator; 1034 stays arguable: the sentence and the example disagree."
 }
