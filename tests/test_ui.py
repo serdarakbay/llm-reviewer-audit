@@ -71,7 +71,8 @@ def test_add_model_saves_the_variable_name_not_a_key(server):
 
 
 @pytest.mark.parametrize("bad", [{"name": "claude"}, {"name": "../x"}, {"url": "http://api.example.test/v1"},
-                                 {"api_key_env": "sk-abc123"}, {"model": ""}])
+                                 {"api_key_env": "sk-abc123"}, {"model": ""},
+                                 {"usd_per_mtok_input": "1"}, {"usd_per_mtok_input": "-1", "usd_per_mtok_output": "2"}])
 def test_add_model_refuses_bad_values(server, bad):
     status, r = _post(server + "/api/models", {**GOOD, **bad})
     assert status == 400 and r["error"] and not ui.LOCAL_MODELS.exists()
@@ -116,3 +117,19 @@ def test_models_added_at_the_same_time_are_all_saved(server):
         codes = list(pool.map(lambda i: _post(server + "/api/models", {**GOOD, "name": f"m{i}"})[0], range(8)))
     assert codes == [200] * 8
     assert len(yaml.safe_load(ui.LOCAL_MODELS.read_text(encoding="utf-8"))["reviewers"]) == 8
+
+
+def test_prices_are_saved_and_a_model_without_them_is_not_shown_as_free(server, monkeypatch):
+    priced = {**GOOD, "name": "priced", "usd_per_mtok_input": "0,75", "usd_per_mtok_output": "3.75"}
+    assert _post(server + "/api/models", GOOD)[0] == _post(server + "/api/models", priced)[0] == 200
+    saved = yaml.safe_load(ui.LOCAL_MODELS.read_text(encoding="utf-8"))["reviewers"]
+    assert saved["priced"]["usd_per_mtok_input"] == 0.75 and "usd_per_mtok_input" not in saved["my-model"]
+
+    class Fake:
+        def review(self, task, code):
+            return ReviewResult("OK", None, "", "raw", 0.5)
+
+    monkeypatch.setattr(ui, "build_reviewer", lambda name, cfg, prompt: Fake())
+    missing = {m: _post(server + "/api/review", {"model": m, "code": "x"})[1]["price_missing"]
+               for m in ("my-model", "priced", "claude")}
+    assert missing == {"my-model": True, "priced": False, "claude": False}

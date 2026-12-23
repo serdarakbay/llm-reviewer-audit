@@ -22,7 +22,7 @@ background:var(--go);color:var(--on)}button.plain{background:none;color:var(--go
 .model{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .model input{margin:4px 0 0;flex:none}.model small{display:block;color:var(--ink2)}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600}
-details form{margin-top:12px}.msg{color:var(--bad);min-height:1.5em;margin:8px 0 0}
+details form{margin-top:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}.msg{color:var(--bad);min-height:1.5em;margin:8px 0 0}
 #known{border-left:3px solid var(--go);padding:4px 0 4px 14px;margin:26px 0 0}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;overflow-wrap:anywhere}
@@ -45,6 +45,8 @@ you review is sent only to the models you tick.</p>
 <label class="f">API address<input id="a-url" placeholder="https://api.openai.com/v1" required></label>
 <label class="f">Model id<input id="a-model" required></label>
 <label class="f">Name of the key variable in .env <span>(leave empty for a local server)</span><input id="a-env" placeholder="OPENAI_API_KEY" autocomplete="off"></label>
+<div class="two"><label class="f">Input price <span>(USD per 1M tokens, optional)</span><input id="a-in" inputmode="decimal" placeholder="0.75"></label>
+<label class="f">Output price <span>(same)</span><input id="a-out" inputmode="decimal" placeholder="3.75"></label></div>
 <button class="plain">Add model</button><p class="msg" id="a-msg" role="alert"></p></form></details></section></div>
 <p id="known" hidden></p><div id="cards" aria-live="polite"></div>
 </main><script>
@@ -82,7 +84,7 @@ $('review').onsubmit = async e => {
       const r = await post('/api/review', {model, task, code}); card.lastChild.remove();
       card.append(el('div', r.verdict === 'PARSE_ERROR' ? 'No readable answer' : r.verdict + (r.line ? ', line ' + r.line : ''), 'v ' + r.verdict));
       const line = code.split('\n')[r.line - 1]; if (r.line && line) card.append(el('pre', line.trim()));
-      card.append(el('p', r.explanation), el('small', r.latency_s.toFixed(1) + ' s' + (r.cost_usd ? ', $' + r.cost_usd.toFixed(4) + ' at list price' : ''), 'dim'));
+      card.append(el('p', r.explanation), el('small', r.latency_s.toFixed(1) + ' s' + (r.cost_usd ? ', $' + r.cost_usd.toFixed(4) + ' at list price' : r.price_missing ? ', cost unknown (no price set)' : ''), 'dim'));
     } catch (err) { card.lastChild.remove(); card.append(el('p', err.message, 'msg')); }
   }));
   $('go').disabled = false;
@@ -91,7 +93,8 @@ $('review').onsubmit = async e => {
 $('add').onsubmit = async e => {
   e.preventDefault(); $('a-msg').textContent = '';
   try {
-    await post('/api/models', {name: $('a-name').value, url: $('a-url').value, model: $('a-model').value, api_key_env: $('a-env').value});
+    await post('/api/models', {name: $('a-name').value, url: $('a-url').value, model: $('a-model').value, api_key_env: $('a-env').value,
+      usd_per_mtok_input: $('a-in').value, usd_per_mtok_output: $('a-out').value});
     e.target.reset(); await load();
   } catch (err) { $('a-msg').textContent = err.message; }
 };

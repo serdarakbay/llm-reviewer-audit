@@ -27,6 +27,7 @@ from reviewbench.site import defects
 PAGE = Path(__file__).with_name("ui.html")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 MAX_BODY = 1_000_000
+PRICES = ("usd_per_mtok_input", "usd_per_mtok_output")
 _save_lock = threading.Lock()
 
 
@@ -74,7 +75,11 @@ def add_model(body: dict) -> None:
         raise ValueError("Model: enter the model id.")
     if env and not re.fullmatch(r"[A-Z][A-Z0-9_]*", env):
         raise ValueError("Key variable: enter the NAME of the variable in .env, for example OPENAI_API_KEY, not the key.")
+    prices = [str(body.get(k) or "").strip().replace(",", ".") for k in PRICES]
+    if any(prices) and not all(re.fullmatch(r"\d{1,4}(\.\d+)?", p) for p in prices):
+        raise ValueError("Prices: enter both, in USD per 1 million tokens, for example 0.75 and 3.75. Or leave both empty.")
     entry = {"adapter": "openai", "url": url, "model": model} | ({"api_key_env": env} if env else {})
+    entry |= {k: float(p) for k, p in zip(PRICES, prices) if p}
     with _save_lock:  # the server answers requests in parallel
         saved = (yaml.safe_load(LOCAL_MODELS.read_text(encoding="utf-8")) if LOCAL_MODELS.exists() else None) or {}
         saved.setdefault("reviewers", {})[name] = entry
@@ -83,10 +88,14 @@ def add_model(body: dict) -> None:
 
 
 def run_review(body: dict) -> dict:
-    reviewer = build_reviewer(str(body.get("model")), load_config(local=LOCAL_MODELS), Prompt.load("neutral_v1"))
+    name, cfg = str(body.get("model")), load_config(local=LOCAL_MODELS)
+    reviewer = build_reviewer(name, cfg, Prompt.load("neutral_v1"))
+    rcfg = cfg["reviewers"].get(name, {})
     r = reviewer.review(str(body.get("task") or "").strip() or NO_TASK, body["code"])
     return {"verdict": r.verdict, "line": r.line, "explanation": r.explanation or r.raw_response[:1000],
-            "latency_s": r.latency_s, "cost_usd": r.cost_usd}
+            "latency_s": r.latency_s, "cost_usd": r.cost_usd,
+            # an own model without prices would show as free
+            "price_missing": rcfg.get("adapter") == "openai" and "usd_per_mtok_input" not in rcfg}
 
 
 class Handler(BaseHTTPRequestHandler):

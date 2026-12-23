@@ -73,6 +73,13 @@ Optional, per reviewer:
 
 A reviewer whose auth is missing is skipped with a message.
 
+These commands need no API key and rebuild published results:
+
+```powershell
+python -m reviewbench graph query right_reason     # the main table of the README
+python -m reviewbench report results\samples-v2 --out results\smoke-report   # a result table from the logged calls
+```
+
 ## Usage
 
 ```powershell

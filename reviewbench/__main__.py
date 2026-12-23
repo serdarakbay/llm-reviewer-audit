@@ -11,6 +11,8 @@ from rich.table import Table
 from reviewbench.config import ROOT, load_config
 
 app = typer.Typer(no_args_is_help=True)
+BENCHMARK = "The benchmark (from a checkout of the repository)"
+GRAPH = "With the review graph (from a checkout, see docs/graph.md)"
 console = Console()
 
 
@@ -19,7 +21,7 @@ def main() -> None:
     """llm-reviewer-audit: measure how well LLMs review LLM-written code."""
 
 
-@app.command("build-dataset")
+@app.command("build-dataset", rich_help_panel=BENCHMARK)
 def build_dataset(
     force: bool = typer.Option(False, "--force", help="Overwrite an existing dataset file."),
     version: str = typer.Option("v1", help="v1: HumanEval (config 'dataset'); v2: subtle MBPP+ bugs ('dataset_v2'); "
@@ -65,7 +67,7 @@ def build_dataset(
     console.print(table)
 
 
-@app.command("build-natural")
+@app.command("build-natural", rich_help_panel=BENCHMARK)
 def build_natural(
     force: bool = typer.Option(False, "--force", help="Overwrite an existing natural dataset file."),
     limit: int = typer.Option(0, help="Only the first N tasks (0 = all)."),
@@ -141,7 +143,7 @@ def build_natural(
     console.print(f"{out.relative_to(ROOT)}: {len(samples)} samples | {stats} | tests: {tests}")
 
 
-@app.command("run")
+@app.command("run", rich_help_panel=BENCHMARK)
 def run(
     reviewers: str = typer.Option("ollama", help="Comma-separated reviewer names."),
     prompts: str = typer.Option("", help="Comma-separated prompt keys (default: all in config.yaml); \"personas\" = every prompts/personas/*.md."),
@@ -211,7 +213,7 @@ def _fmt(rate) -> str:
     return f"{rate.value:.1%} [{lo:.0%}-{hi:.0%}] ({rate.k}/{rate.n})"
 
 
-@app.command("report")
+@app.command("report", rich_help_panel=BENCHMARK)
 def report(
     run_dirs: list[Path] = typer.Argument(..., help="One or more results/<run_id> directories."),
     out: Path = typer.Option(None, help="Output dir for report.md + plots "
@@ -253,7 +255,7 @@ def report(
     console.print(f"wrote {path} (+ rates.png, bug_types.png, cost_f1.png)")
 
 
-@app.command("figures")
+@app.command("figures", rich_help_panel=BENCHMARK)
 def figures(
     out: Path = typer.Option(ROOT / "docs" / "img", help="Output dir for the README figures."),
 ) -> None:
@@ -264,7 +266,7 @@ def figures(
         console.print(f"wrote {path}")
 
 
-@app.command("compare-runs")
+@app.command("compare-runs", rich_help_panel=BENCHMARK)
 def compare_runs(
     first: Path = typer.Argument(..., help="results/<run_id> of the first run."),
     second: Path = typer.Argument(..., help="results/<run_id> of the repeat run (same samples)."),
@@ -286,7 +288,7 @@ def compare_runs(
     console.print(t)
 
 
-@app.command("mutant-sheet")
+@app.command("mutant-sheet", rich_help_panel=BENCHMARK)
 def mutant_sheet(
     dataset: Path = typer.Option(None, help="Samples JSONL (default: dataset_v2.output)."),
     out: Path = typer.Option(None, help="Markdown output (default: docs/<dataset name>_sheet.md)."),
@@ -548,7 +550,7 @@ def _record(store: Path, rows: list[dict]) -> None:
         console.print(f"[dim]recorded {row['path']} as {row['id']}: python -m reviewbench feedback {row['id']} --bug | --ok[/]")
 
 
-@app.command("feedback")
+@app.command("feedback", rich_help_panel=GRAPH)
 def feedback_cmd(
     review_id: str = typer.Argument(..., help="Id printed after a review (route --review, review-diff)."),
     bug: bool = typer.Option(False, "--bug", help="The code really has a bug."),
@@ -592,7 +594,7 @@ def feedback_cmd(
 
 
 graph_app = typer.Typer(no_args_is_help=True, help="Graph layer: samples, writers and reviewer calls in Relate.")
-app.add_typer(graph_app, name="graph")
+app.add_typer(graph_app, name="graph", rich_help_panel=GRAPH)
 
 
 @graph_app.command("build")
@@ -813,7 +815,7 @@ def _hook_line(root: str, python: str, args: str) -> str:
     return f"PYTHONPATH={shlex.quote(root)} exec {shlex.quote(python)} -P -m reviewbench review-diff{args}"
 
 
-@app.command("install-hook")
+@app.command("install-hook", rich_help_panel=GRAPH)
 def install_hook(
     repo: Path = typer.Argument(Path("."), help="The git repository whose commits should be reviewed."),
     no_review: bool = typer.Option(False, "--no-review", help="Hook only shows the routed reviewer per function "
@@ -847,7 +849,7 @@ def install_hook(
     console.print(f"installed {hook}" + ("" if no_review else " (each changed function is one paid review call)"))
 
 
-@app.command("review-diff")
+@app.command("review-diff", rich_help_panel=GRAPH)
 def review_diff(
     base: str = typer.Option("", help="Compare the working tree with this ref (default: staged changes, as in a "
                              "pre-commit hook)."),
@@ -950,7 +952,7 @@ def review_diff(
         raise typer.Exit(1)
 
 
-@app.command("search")
+@app.command("search", rich_help_panel=GRAPH)
 def search_cmd(
     query: str = typer.Argument(..., help="Words to find in reviewer explanations (AND/OR allowed; a quoted "
                                 "phrase matches adjacent words), e.g. \"off by one\"."),
@@ -1001,7 +1003,7 @@ def search_cmd(
     console.print(hits)
 
 
-@app.command("mcp")
+@app.command("mcp", rich_help_panel=GRAPH)
 def mcp_cmd() -> None:
     """MCP server on stdio: recommend_reviewer, similar_bugs, review_code for coding agents (see docs/graph.md)."""
     from reviewbench.mcp_server import main
@@ -1009,7 +1011,7 @@ def mcp_cmd() -> None:
     main()
 
 
-@app.command("route-backtest")
+@app.command("route-backtest", rich_help_panel=GRAPH)
 def route_backtest(
     min_calls: str = typer.Option("10,20,40", help="Comma-separated min_calls values to compare."),
     prior_weights: str = typer.Option("0", help="Comma-separated shrinkage weights (pseudo calls at global rates)."),
@@ -1053,7 +1055,7 @@ def route_backtest(
                   "Holm-adjusted over all settings and both metrics.[/]")
 
 
-@app.command("route")
+@app.command("route", rich_help_panel=GRAPH)
 def route_cmd(
     file: Path = typer.Argument(..., exists=True, dir_okay=False, help="Python file to route."),
     k: int = typer.Option(10, help="Similar tasks to show (bug types are counted over these)."),
