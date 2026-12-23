@@ -175,7 +175,7 @@ natural_bcb_lite:        # python -m reviewbench build-natural --source bcb-lite
 
 natural_bcb_qwen:        # python -m reviewbench build-natural --source bcb-qwen --container (free local writer)
   hf_name: bigcode/bigcodebench
-  n_tasks: 100
+  n_tasks: 300
   output: data/natural_bcb_qwen_v1.jsonl
   raw: data/natural_bcb_qwen_v1_raw.jsonl
   test_timeout_s: 60
