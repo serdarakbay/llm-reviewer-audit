@@ -43,6 +43,15 @@ reviewers:
     num_predict: 8192   # output cap: some prompts make Qwen loop forever; max seen before the cap was 7777
     timeout_s: 600
     concurrency: 1
+  ollama-27b:                 # stronger open model; needs ~24 GB of GPU memory (ran on a Colab L4)
+    adapter: ollama
+    url: http://localhost:11434
+    model: qwen3.8:27b        # 18 GB, Q4 (checked the Ollama library 2026-12-22)
+    think: false              # same settings as the 9B model
+    num_ctx: 16384
+    num_predict: 8192
+    timeout_s: 600
+    concurrency: 1
   gemini:
     model: gemini-3.8-flash   # gemini-2.5-flash is deprecated (checked docs 2026-11-24)
     thinking_level: low       # lowest level this model allows; thinking cannot be fully off
@@ -146,6 +155,41 @@ natural_mbpp_lite:       # python -m reviewbench build-natural --source mbpp-lit
     concurrency: 6
     max_cost_usd: 0.15        # writer budget across resumes (sum of cached cost_usd)
     prompt: writer_mbpp_v1    # same writer prompt as the other two writers
+
+natural_bcb_lite:        # python -m reviewbench build-natural --source bcb-lite --container (real bugs on new tasks)
+  hf_name: bigcode/bigcodebench       # split, libraries and excluded tasks: dataset_v3
+  n_tasks: 100                        # pilot; a larger number keeps these and adds more (seeded order)
+  output: data/natural_bcb_lite_v1.jsonl
+  raw: data/natural_bcb_lite_v1_raw.jsonl
+  test_timeout_s: 60
+  balance: true
+  writer:
+    adapter: gemini
+    model: gemini-3.5-flash-lite
+    thinking_level: minimal
+    usd_per_mtok_input: 0.30
+    usd_per_mtok_output: 2.50
+    concurrency: 6
+    max_cost_usd: 0.25
+    prompt: writer_v1
+
+natural_bcb_qwen:        # python -m reviewbench build-natural --source bcb-qwen --container (free local writer)
+  hf_name: bigcode/bigcodebench
+  n_tasks: 100
+  output: data/natural_bcb_qwen_v1.jsonl
+  raw: data/natural_bcb_qwen_v1_raw.jsonl
+  test_timeout_s: 60
+  balance: true
+  writer:
+    adapter: ollama
+    url: http://localhost:11434
+    model: qwen3.5:9b
+    think: false
+    num_ctx: 16384
+    num_predict: 8192
+    timeout_s: 900
+    concurrency: 1
+    prompt: writer_v1
 
 route:                   # python -m reviewbench route <file> (graph layer, see reviewbench/route.py)
   min_calls: 10          # a candidate needs this many buggy and correct calls on its most similar tasks

@@ -7,10 +7,12 @@ Two stages, so paid/limited writer calls are never repeated:
    tests in the sandbox, and turn each solution into a sample.
 """
 
+import ast
 import json
 import random
 import re
 import threading
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +20,7 @@ from typing import Callable
 
 from reviewbench.config import ROOT
 from reviewbench.dataset import Task
+from reviewbench.reviewers.base import Prompt
 from reviewbench.reviewers.claude import call_claude, claude_command, find_claude_exe, usage_tokens
 from reviewbench.runner import is_retryable
 from reviewbench.sandbox import run_tests
@@ -41,6 +44,7 @@ def assemble_code(task: Task, code: str) -> str | None:
 
     Import lines from the HumanEval prompt (e.g. `from typing import List`) that the
     writer left out are prepended, so a missing typing import is not counted as a bug.
+    BigCodeBench prompts can also define constants and helpers, which are restored the same way.
     """
     if not re.search(rf"^def {re.escape(task.entry_point)}\s*\(", code, re.MULTILINE):
         return None
@@ -48,7 +52,24 @@ def assemble_code(task: Task, code: str) -> str | None:
         line for line in task.prompt.splitlines()
         if line.startswith(("import ", "from ")) and line not in code
     ]
-    return "\n".join(imports) + ("\n\n" if imports else "") + code
+    helpers = _missing_helpers(task, code) if task.task_id.startswith("BigCodeBench/") else []
+    return "\n".join(imports + helpers) + ("\n\n" if imports or helpers else "") + code
+
+
+def _missing_helpers(task: Task, code: str) -> list[str]:
+    """Top-level statements of the prompt (not imports, not the entry point) whose names the code does not define."""
+    def names(node) -> set[str]:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            return {node.name}
+        return {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+
+    try:
+        defined = set().union(*(names(n) for n in ast.parse(code).body))
+    except SyntaxError:
+        return []  # the tests will fail on it anyway
+    return [ast.get_source_segment(task.prompt, n) for n in ast.parse(task.prompt).body
+            if not isinstance(n, (ast.Import, ast.ImportFrom)) and task.entry_point not in names(n)
+            and names(n) and not names(n) & defined]
 
 
 class ClaudeWriter:
@@ -132,11 +153,43 @@ class GeminiWriter:
         }
 
 
+class OllamaWriter:
+    """Local model as writer: the Ollama reviewer's settings (temperature 0, thinking off) with the writer prompt."""
+
+    name = "ollama"
+
+    def __init__(self, cfg: dict):
+        from reviewbench.reviewers.ollama import OllamaReviewer
+
+        self.prompt = cfg.get("prompt", WRITER_PROMPT)
+        name, version = self.prompt.rsplit("_", 1)
+        template = (ROOT / "prompts" / f"{self.prompt}.txt").read_text(encoding="utf-8")
+        self._ollama = OllamaReviewer(cfg, Prompt(name, version, template))
+        self.model, self.concurrency = self._ollama.model, self._ollama.concurrency
+
+    def is_available(self) -> tuple[bool, str]:
+        return self._ollama.is_available()
+
+    def write(self, task_prompt: str) -> dict:
+        import time
+
+        body = json.dumps(self._ollama.request_body(task_prompt, "")).encode("utf-8")
+        req = urllib.request.Request(f"{self._ollama.url}/api/chat", body, {"Content-Type": "application/json"})
+        start = time.perf_counter()
+        with urllib.request.urlopen(req, timeout=self._ollama.timeout_s) as r:
+            data = json.load(r)
+        return {"raw": data["message"]["content"], "latency_s": round(time.perf_counter() - start, 3),
+                "input_tokens": data.get("prompt_eval_count"), "output_tokens": data.get("eval_count"),
+                "thinking_tokens": 0, "cost_usd": 0.0}
+
+
 def build_writer(cfg: dict, raw_path: Path):
-    """ClaudeWriter or GeminiWriter from a writer config (`adapter`, default claude)."""
+    """ClaudeWriter, OllamaWriter or GeminiWriter from a writer config (`adapter`, default claude)."""
     adapter = cfg.get("adapter", "claude")
     if adapter == "claude":
         return ClaudeWriter(cfg)
+    if adapter == "ollama":
+        return OllamaWriter(cfg)
     if adapter == "gemini":
         spent = 0.0
         if raw_path.exists():

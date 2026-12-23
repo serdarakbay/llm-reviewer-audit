@@ -70,19 +70,20 @@ def build_natural(
     force: bool = typer.Option(False, "--force", help="Overwrite an existing natural dataset file."),
     limit: int = typer.Option(0, help="Only the first N tasks (0 = all)."),
     source: str = typer.Option("humaneval", help="humaneval (config 'natural'), mbpp ('natural_mbpp') "
-                                                  "mbpp-gemini or mbpp-lite (Gemini Flash / Flash-Lite as writer)."),
+                                                  "mbpp-gemini or mbpp-lite (Gemini Flash / Flash-Lite as writer), "
+                                                  "bcb-lite or bcb-qwen (BigCodeBench tasks; --container)."),
     write_only: bool = typer.Option(False, "--write-only", help="Only ask the writer (cached in the raw file); do not "
                                     "run the generated code or build the dataset."),
     container: bool = typer.Option(False, "--container", help="Test the generated code in Docker without network "
                                    "(image: docker/sandbox.Dockerfile)."),
 ) -> None:
     """A writer model solves tasks; failing solutions become natural-bug samples (output path from config)."""
-    from reviewbench.dataset import load_humaneval, load_mbppplus, write_jsonl
+    from reviewbench.dataset import load_bigcodebench, load_humaneval, load_mbppplus, seeded_tasks, verify_canonical, write_jsonl
     from reviewbench.dataset import with_tests_from
     from reviewbench.writer import ClaudeWriter, balance, build_natural_samples, build_writer, generate_solutions
 
     sections = {"humaneval": "natural", "mbpp": "natural_mbpp", "mbpp-gemini": "natural_mbpp_gemini",
-                "mbpp-lite": "natural_mbpp_lite"}
+                "mbpp-lite": "natural_mbpp_lite", "bcb-lite": "natural_bcb_lite", "bcb-qwen": "natural_bcb_qwen"}
     if source not in sections:
         console.print(f"[red]unknown source {source!r}[/] ({', '.join(sections)})")
         raise typer.Exit(1)
@@ -102,6 +103,10 @@ def build_natural(
 
     if source.startswith("mbpp"):
         tasks = load_mbppplus(ncfg["hf_name"], ncfg.get("exclude", []))
+    elif source.startswith("bcb"):
+        d = cfg["dataset_v3"]  # the same usable tasks as samples_v3
+        exclude = [f"BigCodeBench/{i}" for i in d["exclude_ids"]]
+        tasks = seeded_tasks(load_bigcodebench(d["hf_name"], d["split"], d["extra_libs"], exclude), ncfg["n_tasks"], cfg["seed"])
     else:
         tasks = load_humaneval(cfg)
     if limit:
@@ -123,6 +128,11 @@ def build_natural(
     if ncfg.get("tests_hf_name"):
         test_tasks = with_tests_from(tasks, ncfg["tests_hf_name"], ncfg.get("exclude", []))
     timeout_s = ncfg.get("test_timeout_s", cfg["sandbox"]["timeout_s"])
+    if source.startswith("bcb"):  # verified on Windows so far; a reference that fails here says nothing about the writer
+        ok = verify_canonical(test_tasks, timeout_s, container=container)
+        dropped = [t for t, r in ok.items() if not r.passed]
+        test_tasks = [t for t in test_tasks if ok[t.task_id].passed]
+        console.print(f"dropped, the reference solution fails here: {len(dropped)} {dropped}")
     samples, stats = build_natural_samples(test_tasks, cached, timeout_s, container)
     if ncfg.get("balance"):
         samples = balance(samples, cfg["seed"])  # all bugs + as many correct samples, seeded

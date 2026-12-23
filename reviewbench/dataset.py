@@ -150,10 +150,16 @@ def load_bigcodebench(hf_name: str, split: str, extra_libs: list[str], exclude: 
     return tasks
 
 
-def verify_canonical(tasks: list[Task], timeout_s: float, workers: int = 4) -> dict[str, RunResult]:
+def seeded_tasks(tasks: list[Task], n: int, seed: int) -> list[Task]:
+    """The first n tasks of a fixed shuffle, so a larger n only adds tasks."""
+    return random.Random(seed).sample(tasks, len(tasks))[:n]
+
+
+def verify_canonical(tasks: list[Task], timeout_s: float, workers: int = 4,
+                     container: bool = False) -> dict[str, RunResult]:
     """Run every canonical solution against its tests. Returns task_id -> result."""
     def check(t: Task) -> tuple[str, RunResult]:
-        return t.task_id, run_tests(t.canonical_code, t.test, t.entry_point, timeout_s)
+        return t.task_id, run_tests(t.canonical_code, t.test, t.entry_point, timeout_s, container)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return dict(pool.map(check, tasks))

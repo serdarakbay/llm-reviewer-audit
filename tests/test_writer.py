@@ -178,3 +178,44 @@ def test_build_natural_samples_passes_the_container_choice_to_the_tests(monkeypa
 def test_extract_code_drops_a_repeated_language_tag():
     # Flash-Lite wrote "```python\npython\ndef ..." twice (Mbpp/77, Mbpp/435): a markup slip, not a code bug.
     assert extract_code("```python\npython\ndef f():\n    return 1\n```") == "def f():\n    return 1\n"
+
+
+BCB = Task("BigCodeBench/9", 'import csv\nLETTERS = ["a", "b"]\n\ndef helper(x):\n    return x\n\ndef task_func(n):\n    """Doc."""\n',
+           "    return LETTERS[n]\n", "", "task_func")
+
+
+def test_assemble_code_restores_constants_and_helpers_of_a_bigcodebench_prompt():
+    code = "import csv\n\ndef task_func(n):\n    return helper(LETTERS[n])\n"
+    ns = {}
+    exec(assemble_code(BCB, code), ns)
+    assert ns["task_func"](1) == "b"
+    own = 'LETTERS = ["x", "y"]\n\ndef helper(x):\n    return x * 2\n' + code
+    exec(assemble_code(BCB, own), ns)
+    assert ns["task_func"](1) == "yy"  # what the writer defined itself is never replaced
+
+
+def test_ollama_writer_sends_the_writer_prompt_with_the_reviewer_settings(tmp_path, monkeypatch):
+    import io
+
+    from reviewbench.writer import build_writer
+
+    sent = {}
+
+    def fake(req, timeout):
+        sent.update(json.loads(req.data))
+        return io.BytesIO(b'{"message": {"content": "```python\\nx\\n```"}, "prompt_eval_count": 5, "eval_count": 7}')
+
+    monkeypatch.setattr("reviewbench.writer.urllib.request.urlopen", fake)
+    w = build_writer({"adapter": "ollama", "model": "q", "url": "http://localhost:11434", "num_predict": 99}, tmp_path / "r")
+    row = w.write("TASK TEXT")
+    assert (row["raw"], row["input_tokens"], row["output_tokens"], row["cost_usd"]) == ("```python\nx\n```", 5, 7, 0.0)
+    assert "TASK TEXT" in sent["messages"][0]["content"] and sent["options"] == {"temperature": 0, "num_predict": 99}
+    assert sent["think"] is False
+
+
+def test_seeded_tasks_keep_the_first_ones_when_the_set_grows():
+    from reviewbench.dataset import seeded_tasks
+
+    tasks = [Task(f"T/{i}", "", "", "", "f") for i in range(50)]
+    first = [t.task_id for t in seeded_tasks(tasks, 10, 42)]
+    assert first == [t.task_id for t in seeded_tasks(tasks, 30, 42)][:10] and first != [f"T/{i}" for i in range(10)]
