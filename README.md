@@ -138,7 +138,18 @@ reviewbench try-repo path/to/project --reviewers gemini,claude --judge gemini-ar
 4. The judge, which knows the injected change, grades whether each `BUG` names it. Take a judge from another model family.
 
 `reviewer-trial/report.md` has the table, every bug with every answer, and the flags on your unchanged code: some of those may be
-real bugs that your tests miss. On [toolz](https://github.com/pytoolz/toolz) step 2 made 12 bugs in 40 seconds.
+real bugs that your tests miss.
+
+**Example:** 12 bugs in [toolz](https://github.com/pytoolz/toolz), made in 40 seconds, with Gemini 4 Argon as judge ([full report](docs/example_try_repo.md)):
+
+| reviewer | said `BUG` on a bug | right reason | said `BUG` on unchanged code | cost |
+|---|---|---|---|---|
+| Claude Sonnet 5.5 | 11 of 12 | **11** | 0 of 12 | $0.17 (list price) |
+| Gemini 3.8 Flash | 11 of 12 | **11** | 2 of 12 | $0.05 |
+| Gemini 3.5 Flash-Lite | 11 of 12 | **8** | 4 of 12 | $0.01 |
+| Qwen 3.5 9B (local) | 11 of 12 | not judged | 9 of 12 | $0 |
+
+By catches alone all four look the same. The judge cost another $0.21.
 
 Keys go into `.env` in `~/.reviewbench` (or in a checkout of this repository), e.g. `GEMINI_API_KEY=...`. `reviewbench ui` adds any model with an
 OpenAI-compatible API. **Limits:** Python only; injected bugs are easier than real ones; with 20 bugs only large differences mean

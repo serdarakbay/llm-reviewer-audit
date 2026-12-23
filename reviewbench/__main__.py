@@ -404,6 +404,7 @@ def try_repo(
     grades = None
     if grader:
         rows, path = judge_rows(samples, calls), out / "grades.jsonl"
+        console.print(f"{judge} grades {len(rows)} answers ...")
         grade_all(rows, grader, path, getattr(grader, "max_cost_usd", None) or float("inf"))
         grades = {g["id"]: g["grade"] for g in map(json.loads, path.read_text(encoding="utf-8").splitlines())} \
             if path.exists() else {}
