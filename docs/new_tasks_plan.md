@@ -1,6 +1,6 @@
 # More real bugs, on new tasks: plan
 
-Written on 2026-12-23, before any reviewer saw this set. Results will be added below, whatever they are.
+Written on 2026-12-23, before any reviewer saw this set. The [results](#results) were added on the same day, after the run.
 
 **Why:** the 46 real bugs so far come from only 31 tasks, and many are easy for strong reviewers. This set has new tasks, and its main
 result uses only the bugs that are hard to see.
@@ -44,3 +44,47 @@ grades and their agreement are published, and the main result uses Argon's. On b
 - Only bugs that two AIs find clear are used, so subtle or debatable bugs are missing.
 - One writer, a weak one. Its bugs need not look like those of a strong model.
 - The tasks are public and may be in the models' training data.
+
+## Results
+
+2026-12-23. 112 samples, 560 answers, no failed call. `python -m reviewbench.new_tasks compare` prints every number again from the logged
+answers. Cost: $1.98 (Flash as classer 0.26, Gemini reviewers 1.00, Argon as grader 0.72), plus 112 Claude calls on a subscription.
+
+**The set.** Of 297 solutions 156 pass and 141 fail. Claude calls 66 of the failures writer bugs, Gemini Flash agrees on 56 (kappa 0.66 for
+bug / no bug). 17 of the 56 are narrow. Flash calls 14 others writer bugs that Claude calls arguable; they are not used.
+
+| reviewer | narrow bugs: said `BUG` | right reason | broad bugs: said `BUG` | said `BUG` on passing code |
+|---|---|---|---|---|
+| Gemini 3.8 Flash | 17 of 17 | **16** | 39 of 39 | 16 of 56 |
+| Gemini 4 Argon | 17 of 17 | **16** | 39 of 39 | 35 of 56 |
+| Claude Sonnet 5.5 | 16 of 17 | **14** | 39 of 39 | 19 of 56 |
+| Gemini 3.5 Flash-Lite | 15 of 17 | **8** | 33 of 39 | 18 of 56 |
+| Qwen 3.5 9B (local, also the writer) | 14 of 17 | **2** | 35 of 39 | 31 of 56 |
+
+1. **Main comparison.** Each strong reviewer names significantly more narrow bugs than Qwen (Holm p ≤ 0.004). Flash and Argon name 8 bugs that
+   Flash-Lite misses and miss none that it names, but this is just not significant after the adjustment (Holm p = 0.055). The strong three
+   cannot be told apart.
+2. **Right reasons per `BUG`:** 46 of 50 for Claude, Flash and Argon, 10 of 29 for Flash-Lite and Qwen. Gap 58 points [38, 76].
+3. **Without Qwen:** gap 39 points [13, 65].
+4. **False alarms** are high for everyone on this set, and highest for Argon. These flags were not checked: passing code can hold bugs that the
+   tests miss, and Qwen wrote it.
+
+**The first finding is not weakened** by the rule above: the gap is over 30 points and its interval excludes 0, also without Qwen.
+
+**Second grader.** Claude graded the same 79 answers without seeing the reviewers' names, and committed its grades before reading Argon's. 74
+of 79 grades are the same (kappa 0.90 for right / not right). With Claude's grades: Flash 16, Argon 16, Claude 14, Flash-Lite 9, Qwen 4; gap 47
+points [26, 68], without Qwen 32 [8, 57]. The five disagreements:
+
+| task | reviewer | Claude | Argon |
+|---|---|---|---|
+| 351 | Qwen | right | partial |
+| 526 | Qwen | partial | wrong |
+| 627 | Flash-Lite | right | partial |
+| 627 | Qwen | right | partial |
+| 890 | Qwen | partial | wrong |
+
+**No reviewer names the bug of task 346.** The code raises an error for a non-zero exit code instead of returning it. All five say `BUG`, but
+about something else: that the code also waits when it should not. That is a fair remark about the code, and not the bug that the tests catch.
+
+Data: [samples](../data/natural_bcb_qwen_v1.jsonl), [classes by Claude](natural_bcb_qwen_v1_adjudication.json), and in
+[results/new-tasks-v1](../results/new-tasks-v1) the test output, the classes by Flash, all answers and both sets of grades.

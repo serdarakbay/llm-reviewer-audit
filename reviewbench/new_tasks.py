@@ -1,6 +1,7 @@
 """The set of docs/new_tasks_plan.md: real bugs of Qwen on new BigCodeBench tasks, used only if two classers agree.
 
-`python -m reviewbench.new_tasks classify [N]` (paid: Gemini Flash), `build`, `grade` (paid: Gemini Argon, narrow bugs).
+`python -m reviewbench.new_tasks classify [N]` (paid: Gemini Flash), `build`, `grade` (paid: Gemini Argon, narrow bugs),
+`compare` (free: the published numbers from the logged answers and grades).
 Input: results/new-tasks-v1/tests.jsonl, one line per solution with its test output.
 """
 
@@ -181,8 +182,17 @@ def main(command: str, limit: int = 0) -> None:
         answers = grading_rows(read_jsonl(DATASET), read_jsonl(RUN / "calls.jsonl"), rows, adjudication["_reasons"])
         grade_all(answers[:limit or None], build_reviewer("gemini-argon", cfg, Prompt.load("grader_v1")),
                   RUN / "grades_argon.jsonl", 1.8)
+    elif command == "compare":
+        data, calls = read_jsonl(DATASET), read_jsonl(RUN / "calls.jsonl")
+        answers = {r["id"]: r for r in grading_rows(data, calls, rows, adjudication["_reasons"])}
+        for grader in ("argon", "claude"):
+            grades = {(answers[g["id"]]["key"], answers[g["id"]]["reviewer"]): g["grade"]
+                      for g in read_jsonl(RUN / f"grades_{grader}.jsonl")}
+            print(f"grades by {grader}")
+            for name, value in compare(data, calls, rows, grades).items():
+                print(f"  {name}: {value}")
     else:
-        raise SystemExit("classify, build or grade")
+        raise SystemExit("classify, build, grade or compare")
 
 
 if __name__ == "__main__":

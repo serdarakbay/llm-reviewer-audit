@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md).
 
-All numbers come from logged calls: 18,421 calls in 25 run directories (main sets: `ollama-full-v1`,
+All numbers come from logged calls: 18,981 calls in 26 run directories (main sets: `ollama-full-v1`,
 `gemini-full-v1`, `claude-full-v1`, `gemini-lite-full-v1`, `gemini-argon-full-v1`, `natural-plus-v1`,
 `natural-mbpp-v1`, `samples-v2`; repeat run `samples-v2-repeat`; writer × reviewer `natural-mbpp-gemini-v1` and
 `natural-mbpp-lite-v1`; reason-first prompt `reasonfirst-*`; larger Qwen `qwen27b-*`;
@@ -20,6 +20,9 @@ calls: `python -m reviewbench report <run dirs...>`.
 is right, an AI assistant (Claude) made that judgement, not a person. Claude is also one of the reviewers under test.
 
 ## Key findings
+
+**Newest result:** 56 real bugs on new tasks, 17 of them hard to see, reviewed under a plan fixed before the run:
+[new_tasks_plan.md](new_tasks_plan.md#results).
 
 1. **No same-model effect detected.** Claude Sonnet 5.5 and Gemini 3.8 Flash each wrote solutions to the same 377
    MBPP+ tasks. Claude finds 4 of its own 10 real bugs for the right reason and 5 of Gemini's; Gemini Flash

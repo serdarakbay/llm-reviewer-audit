@@ -26,6 +26,8 @@ defect?
 - By verdict alone, the local Qwen looks like the best bug finder. By reason it is near the bottom.
 - Claude, Flash and Argon gave the right reason in **23 of 27** `BUG` verdicts, Flash-Lite and Qwen in **7 of 27**.
 - On [24 more bugs](docs/results.md#a-weaker-writer-gemini-flash-lite-natural_mbpp_lite_v1) from a weaker writer the pattern is the same: 56 of 57 against 5 of 22.
+- On [17 hard-to-see bugs from new tasks](docs/new_tasks_plan.md#results), with all rules fixed before the run, it is 46 of 50 against
+  10 of 29. Qwen said `BUG` on 14 of these bugs and knew the reason for 2.
 
 **Example:** for "count the odd values when rotating a binary string n times", the code reads `s[(i + 1) % length]` instead of
 `s[i % length]`. All five say `BUG` and point at the right line. Qwen explains that the *first* character should be checked: it caught
@@ -59,8 +61,9 @@ the original and the buggy function. A judge model, which knows the change, grad
 | Add a second grader from another model family | The first grader, Claude, is also a reviewer. All its own answers kept their grade. |
 | Withdraw the `route` claim | A fairer baseline showed that always using one good reviewer is as good and as cheap. |
 
-**For daily use** the results suggest a strong model: Gemini 4 Argon had the fewest false alarms on the two harder sets, and its reasons
-were almost always right. A 9B local model costs nothing, but its `BUG` needs a second look.
+**For daily use** the results suggest a strong model for its reasons. A 9B local model costs nothing, but its `BUG` needs a second look. False
+alarms do not carry over: Gemini 4 Argon had the fewest on two sets (18% and 19%) and the most on the newest one (35 of 56 passing
+solutions). So [measure on your own code](#try-reviewers-on-your-own-project).
 
 ## What did not work
 
@@ -73,7 +76,7 @@ were almost always right. A 9B local model costs nothing, but its `BUG` needs a 
 
 ## Injected bugs: the larger sets
 
-1,167 code samples and 18,421 logged calls in total. FA = false alarm: correct code flagged as buggy. Neutral prompt.
+1,279 code samples and 18,981 logged calls in total. FA = false alarm: correct code flagged as buggy. Neutral prompt.
 
 | reviewer | HumanEval (`samples_v1`) | MBPP+ (`samples_v2`) | BigCodeBench (`samples_v3`) | USD per call (v2 · v3) |
 |---|---|---|---|---|
