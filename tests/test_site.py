@@ -23,3 +23,11 @@ def test_page_is_self_contained_and_escapes_model_text(tmp_path):
     assert out.startswith("<!DOCTYPE html>") and out.count('<details class="bug"') == 2
     assert "<script" not in out and "&lt;script&gt;x" in out
     assert "1 of the 2 bugs" in out  # named by no reviewer
+
+
+def test_page_shows_the_example_table_of_try_repo(tmp_path):
+    example = ("# Example\n| reviewer | said BUG on a bug | right reason | said BUG on unchanged code | cost (USD) |\n|---|---|---|---|---|\n"
+               "| claude | 11/12 | 9/12 | 0/12 | 0.1722 |\n\n- `f`, x | y\n")
+    out = page(_graph(tmp_path), "", example)
+    assert "pip install git+" in out and "<td>Claude Sonnet 5.5</td>" in out and "9 of 12" in out and "0 of 12" in out
+    assert "pip install git+" not in page(_graph(tmp_path / "b"), "")  # no example report, no section

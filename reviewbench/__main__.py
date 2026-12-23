@@ -656,7 +656,8 @@ def graph_site(
 
     db = relate.connect(str(store), read_only=True)
     try:
-        text = page(db, (ROOT / RIGHT_REASON_DOC).read_text(encoding="utf-8"))
+        text = page(db, (ROOT / RIGHT_REASON_DOC).read_text(encoding="utf-8"),
+                    (ROOT / "docs" / "example_try_repo.md").read_text(encoding="utf-8"))
     finally:
         db.close()
     out.parent.mkdir(parents=True, exist_ok=True)

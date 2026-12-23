@@ -110,7 +110,30 @@ def _body(bug: dict) -> str:
             f'<ul class="answers">{"".join(items)}</ul>')
 
 
-def page(db, right_reason_text: str) -> str:
+def _tool(example: str) -> str:
+    """The `try-repo` section with the table of docs/example_try_repo.md; empty without that report."""
+    rows = re.findall(r"^\| ([a-z-]+) \| (\d+/\d+) \| (\d+/\d+) \| (\d+/\d+) \|", example, re.M)
+    if not rows:
+        return ""
+    body = "".join(f"<tr><td>{escape(REVIEWERS.get(v, v))}</td>" + "".join(
+        f'<td class="num">{"<strong>" if i == 1 else ""}{x.replace("/", " of ")}{"</strong>" if i == 1 else ""}</td>'
+        for i, x in enumerate(cells)) + "</tr>" for v, *cells in rows)
+    return f"""<h2 id="try">Try it on your own project</h2>
+<p>Published scores may not hold for your code. <code>try-repo</code> puts small bugs into a copy of a Python project, keeps
+those that its tests catch, and asks each reviewer to review them. A judge model, which knows the change, grades the reasons.</p>
+<pre>pip install git+{REPO}
+reviewbench try-repo path/to/project --reviewers gemini,claude --judge gemini-argon</pre>
+<p>On the open-source library toolz, three models found the same number of bugs. The reasons and the false alarms tell
+them apart:</p>
+<div class="scroll"><table><tr><th>Reviewer</th><th>Said BUG on a bug</th><th>Right reason</th><th>Said BUG on unchanged code</th></tr>
+{body}</table></div>
+<p class="dim">Twelve injected bugs, which are easier than real ones, and Gemini 4 Argon as judge.
+<a href="{REPO}/blob/master/docs/example_try_repo.md">Full report</a> &middot;
+<a href="{REPO}#try-reviewers-on-your-own-project">how it works and its limits</a></p>
+"""
+
+
+def page(db, right_reason_text: str, example: str = "") -> str:
     bugs, what = bug_rows(db), defects(right_reason_text)
     by_key = {b["key"]: b for b in bugs}
     n, nobody = len(bugs), sum(all(a["grade"] != "right" for a in b["answers"].values()) for b in bugs)
@@ -139,7 +162,7 @@ def page(db, right_reason_text: str) -> str:
 <style>{STYLE}</style></head><body><main>
 <h1>When an LLM reviewer says &ldquo;BUG&rdquo;, does it know what the bug is?</h1>
 <p class="lead">Five models reviewed the same {n} pieces of model-written code, each with a real bug. Every
-&ldquo;BUG&rdquo; answer was then checked: does it name the actual defect?</p>
+&ldquo;BUG&rdquo; answer was then checked: does it name the actual defect?{' You can <a href="#try">run a similar test on your own project</a>.' if example else ""}</p>
 <div class="scroll"><table><tr><th>Reviewer</th><th>Its answers on the {n} bugs</th><th>Said BUG</th><th>Right reason</th></tr>
 {"".join(rows)}</table></div>
 <p class="ui key">{key}</p>
@@ -149,7 +172,7 @@ the grader was an AI (Claude), which is also one of the five reviewers. A second
 AI (Gemini Argon, another of the five) graded the same answers blind and agreed on 46 of 54
 (<a href="{REPO}/blob/master/docs/second_grading.md">second grading</a>); no person has checked the grades yet. Only bugs are shown here; the reviewers also flag correct code
 (<a href="{REPO}/blob/master/docs/results.md">false alarms and all tables</a>).</p>
-<h2>Three cases</h2>
+{_tool(example)}<h2>Three cases</h2>
 {"".join(cases)}
 <h2>All {n} bugs</h2>
 <p>The bugs that fewest reviewers understood come first. Open one to read the code and every answer. Marks follow the
